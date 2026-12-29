@@ -1,0 +1,20 @@
+name = "one-sample-makes-bayesian-play-as-hard-as-wkl"
+defaultTargets = ["Paper", "Library"]
+
+[leanOptions]
+pp.unicode.fun = true
+relaxedAutoImplicit = false
+maxSynthPendingDepth = 3
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "Paper"
+globs = ["Paper.+"]
+
+[[lean_lib]]
+name = "Library"
+globs = ["Library.+"]

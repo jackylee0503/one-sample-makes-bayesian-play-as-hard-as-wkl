@@ -1,0 +1,880 @@
+\documentclass[11pt,a4paper]{amsart}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,mathtools,booktabs,tabularx,array,longtable,enumitem,tikz,xurl,microtype}
+\usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{2em}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\restson}[1]{}
+
+\title{One sample makes Bayesian play as hard as weak K\H{o}nig's lemma}
+\author{Junwoo Lee}
+
+\newcommand{\WKL}{\mathsf{WKL}}
+\newcommand{\Sel}{\mathsf{Opt}}
+\newcommand{\BR}{\mathsf{BR}}
+\newcommand{\bP}{\overline{P}}
+\newcommand{\lean}[1]{\texttt{#1}}
+
+\begin{document}
+\begin{abstract}
+Two players repeat matching pennies forever and discount the future. Each is Bayesian. The prior mixes three things: the opponent's actual strategy, noise, and a belief program, which is a finite decision tree at every history that predicts the opponent's next move. A prior should contain what the opponent really does, but then the beliefs refer to the very strategies that have to be found. Can an algorithm read the two programs and compute strategies that are optimal for both players after every history, up to a small error? Such strategies always exist. The answer changes between zero samples and one. Let $\BR_k$ be the task when a program may draw at most $k$ samples of the strategies at each history, only from play at that history or an earlier one. For every positive error, $\BR_0$ is computable. For every small enough error, $\BR_k\equiv_{\mathrm W}\WKL$ for every $k\ge1$: the task is exactly as hard as finding an infinite path through an arbitrary infinite binary tree, which is weak K\H{o}nig's lemma. More samples, samples at later histories, more players and other games do not make it harder.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+
+\subsection*{The question}
+Two players play the same game again and again. Each has a prior belief about how the other one plays, updates it by Bayes' rule, and plays well against the updated belief. It is natural to ask that each prior gives positive weight to what the other player really does. Such a prior is said to contain a \emph{grain of truth}.
+
+The prior of the first player then mentions the strategy of the second. That strategy is a good answer to a prior that mentions the strategy of the first. We ask whether an algorithm can find two strategies that fit together in this way, up to a small error. The answer depends on whether the rest of the prior may also refer to the strategies. If it never does, one algorithm finds a fitting pair for all inputs of our problem. If at each history it may draw one sample of a strategy, from play at that history or an earlier one, no algorithm does, and the task is exactly as hard as finding an infinite path through an arbitrary infinite binary tree.
+
+We study a small case. The game is matching pennies: both players choose $0$ or $1$, the \emph{row} player wins $1$ if the choices are equal, and the \emph{column} player wins $1$ if they differ. The future is discounted. The prior of each player is a mixture of three types of opponent, each with a fixed positive weight:
+\begin{itemize}[nosep]
+\item the \emph{truth type}, which plays the opponent's actual strategy,
+\item the \emph{noise type}, which plays uniformly at random,
+\item the \emph{program type}, which plays as a given \emph{belief program} says.
+\end{itemize}
+A belief program assigns a finite decision tree to every history. The tree tosses coins with rational bias. It may also \emph{sample}: it draws an action from the strategy of one of the players at some history and continues according to the result. In the end it outputs a predicted action.
+
+Two of these types have a history. The assumption that a prior gives positive weight to the opponent's actual strategy goes back to Kalai and Lehrer~\cite{KL93}. Here it is put in by hand, with a fixed weight, and we do not ask how a prior comes to contain it. The idea that a predicting program may refer to the strategies comes from the work on reflective oracles~\cite{FTC15,LTF16}. In~\cite{LTF16} the prior ranges over programs that may ask an oracle how other programs behave, and the strategies of the Bayesian players are themselves such programs. With such an oracle a program can also draw an action just as another program would. A sample is this one step taken alone. So we can count how often a belief looks at the strategies, and ask how many looks make the problem hard.
+
+The input of our problem is the two belief programs. The output is a pair of strategies. At \emph{every} history, neither player may be able to gain more than a small number $\varepsilon$ with another strategy, judged by the player's own belief. This includes histories that are never reached.
+
+\subsection*{An example}
+From here on we fix some numbers. The discount factor is $\frac12$, the truth type and the noise type have weight $\frac18$ each, and the program type has weight $\frac34$. These numbers are a choice. They leave enough room for the calculations in Section~\ref{sec:hard}.
+
+\begin{example}\label{ex:hand}
+Row's program predicts at the first round that column plays $0$ for sure. Everywhere else it tosses a fair coin. Column's program always tosses a fair coin. Consider this pair of strategies: in the first round row plays $0$ and column plays $1$, and afterwards both play uniformly.
+
+After the first round every type predicts a fair coin, so every strategy is worth $1/2$ and nothing can be gained. In the first round, row believes that column plays $0$ with probability $\frac34\cdot1+\frac18\cdot\frac12+\frac18\cdot 0=\frac{13}{16}$. So row wants to play $0$. Column believes that row plays $0$ with probability $\frac34\cdot\frac12+\frac18\cdot\frac12+\frac18\cdot1=\frac9{16}$. So column wants to play $1$. The pair is optimal at every history, for both players, each judged by their own belief.
+
+The term $\frac18\cdot 1$ in column's belief comes from the truth type: column's belief contains row's actual move. Now change column's program so that in the first round it samples row's strategy at the first round and predicts the result. If row plays $0$ with probability $y$, column now expects $0$ with probability $\frac78y+\frac1{16}$ instead of $\frac18y+\frac7{16}$. The belief follows the unknown strategy much more closely. In this small case the same pair is still optimal. In general, the best action at a history depends on what happens at later histories, where the programs may sample again.
+\end{example}
+
+\subsection*{The results}
+We call an instance \emph{standard} if the game is matching pennies and the discount factor and the three weights are the numbers that we fixed above. It is \emph{sample-free} if its programs never sample. It is \emph{one-sample causal} if the programs draw at most one sample on every branch of every tree, and the tree at a history $h$ samples only at $h$ itself or at an earlier history on the way to $h$. A \emph{profile} is a pair of strategies. It is \emph{$\varepsilon$-optimal} if no player can gain more than $\varepsilon$ at any history. Infinite objects are given to an algorithm by \emph{names}: a name of an instance lists its finite parts, and a name of a profile answers each request for a probability and a precision with a rational number. An \emph{oracle algorithm} is an algorithm that can look up entries of a name. Section~\ref{sec:setting} has the exact definitions.
+
+\begin{theorem}\label{thm:easy}
+Let $\varepsilon>0$ be rational. There is one oracle algorithm that turns every name of every sample-free standard instance into a name of a profile that is $\varepsilon$-optimal for both players at all histories of this instance.
+\end{theorem}
+
+The proof uses that matching pennies has a constant sum: in every round the rewards of the two players add up to $1$. We do not know whether the theorem holds for other games (Section~\ref{sec:open}).
+
+Weak K\H{o}nig's lemma (WKL) says that every infinite binary tree has an infinite path. As a computational task, WKL asks for such a path when the tree is given. Two tasks are \emph{Weihrauch equivalent} if each can be solved by one call to the other, with one algorithm that prepares the call and one that reads the answer.
+
+\begin{theorem}\label{thm:hard}
+There is a rational number $\varepsilon_0>0$ with the following property. Let $\varepsilon$ be rational with $0\le\varepsilon\le\varepsilon_0$, and let $\mathcal D$ be any class of valid instances that contains all one-sample causal standard instances. Then the task of finding an $\varepsilon$-optimal profile of a given instance in $\mathcal D$ is Weihrauch equivalent to $\WKL$. In detail:
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item There are two oracle algorithms, an encoder and a decoder, such that the following holds for every infinite binary tree $T$ and every name $t$ of $T$. The encoder turns $t$ into a name of a one-sample causal standard instance. From $t$ and any name of any $\varepsilon_0$-optimal profile of this instance, the decoder computes an infinite path through $T$.
+\item There are two oracle algorithms such that for every name $p$ of a valid instance the first turns $p$ into a name of an infinite binary tree, and the second computes, from $p$ and any infinite path through this tree, a name of an exactly optimal profile of the instance.
+\end{enumerate}
+\end{theorem}
+
+The number $\varepsilon_0$ has no meaning of its own. It is what the calculations in Section~\ref{sec:hard} leave over, and an explicit value is given there.
+
+\emph{Valid} instances are much more general than standard ones (Definition~\ref{def:instance}). They may have any finite number of players and actions, any rational rewards in $[0,1]$, any rational discount factor below $1$, infinitely many programs, and any number of samples at any histories, later ones included. By (b), none of this makes the task harder than $\WKL$. Every valid instance has an exactly optimal profile (Proposition~\ref{prop:reg}). So the hardness lies in finding a profile, not in instances without one.
+
+\emph{In short.} For a rational $\varepsilon\ge0$ and $k\ge0$ let $\BR_k$ be the task of finding an $\varepsilon$-optimal profile of a standard instance whose programs draw at most $k$ samples on every branch of every tree, and only at the current history or an earlier one. Then
+\[
+\begin{aligned}
+&\BR_0\ \text{is computable}&&\text{for every }\varepsilon>0,\\
+&\BR_k\equiv_{\mathrm W}\WKL\ \text{for every }k\ge1&&\text{for every }\varepsilon\text{ with }0\le\varepsilon\le\varepsilon_0.
+\end{aligned}
+\]
+Here \emph{computable} means that one oracle algorithm solves the task, and $\equiv_{\mathrm W}$ stands for Weihrauch equivalence. The first part is Theorem~\ref{thm:easy}. The second part is Theorem~\ref{thm:hard}, because for $k\ge1$ every one-sample causal standard instance is an input of $\BR_k$. So for every positive error up to $\varepsilon_0$ the threshold lies exactly between zero samples and one. The error matters too. If no error is allowed, the task is as hard as $\WKL$ even without samples, as Table~\ref{tab:results} shows.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+The belief programs & Small error, $0<\varepsilon\le\varepsilon_0$ & No error, $\varepsilon=0$\\
+\midrule
+never sample & \textbf{computable} (Theorem~\ref{thm:easy}) & $\equiv_{\mathrm W}\WKL$ (Proposition~\ref{prop:zero})\\
+\addlinespace
+draw at most $k$ samples, $k\ge1$ & $\equiv_{\mathrm W}\WKL$ (Theorem~\ref{thm:hard}) & $\equiv_{\mathrm W}\WKL$ (Theorem~\ref{thm:hard})\\
+\bottomrule
+\end{tabular}
+\vspace{4pt}
+\caption{The task of finding an $\varepsilon$-optimal profile for standard instances. Samples are drawn only at the current history or an earlier one, and they are counted on each branch of a tree. Without samples the task is computable for every rational $\varepsilon>0$. The second row stays the same if any number of samples at any histories is allowed.}\label{tab:results}
+\end{table}
+
+\begin{corollary}\label{cor:single}
+There is a one-sample causal standard instance with a computable name such that no $\varepsilon_0$-optimal profile of it has a computable name, where $\varepsilon_0$ is the number of Theorem~\ref{thm:hard}. In particular, for $0<\varepsilon\le\varepsilon_0$ no oracle algorithm does for all one-sample causal standard instances what the algorithm of Theorem~\ref{thm:easy} does for the sample-free ones.
+\end{corollary}
+
+\begin{remark}\label{rem:zero}
+Theorem~\ref{thm:easy} needs a positive error. If exact optimality is asked, the task is equivalent to $\WKL$ already for sample-free standard instances. This is Proposition~\ref{prop:zero} in Appendix~\ref{app:zero}.
+\end{remark}
+
+\emph{Why every history.} The hardness comes from asking for optimality at every history. Suppose we ask only that no player can gain more than $\varepsilon$ at the start of the game, for a rational $\varepsilon>0$. Then one oracle algorithm works for all one-sample causal standard instances. Choose $N$ with $3\cdot2^{-N}\le\varepsilon$. All rounds after round $N$ together are worth at most $2^{-N}$. The first $N$ rounds depend on finitely many probabilities of the two strategies, because the programs sample only at the current or an earlier history. For rational probabilities the algorithm can compute exactly how much a player can gain at the start if only these $N$ rounds count. It searches until it finds rational probabilities for which both gains are less than $2\cdot2^{-N}$, and after round $N$ it lets both players play uniformly. In the whole game no player can then gain more than $3\cdot2^{-N}\le\varepsilon$ at the start. The search ends, because an exactly optimal profile exists (Proposition~\ref{prop:reg}). For its probabilities both gains are at most $2^{-N}$, and the gains depend continuously on the probabilities. This argument was not checked in Lean.
+
+So Theorem~\ref{thm:hard} is about what the players would do at histories that are hardly ever reached. We ask for this on purpose. Subgame perfect equilibrium asks for it too, and the players that~\cite{LTF16} builds with a reflective oracle are optimal at such histories as well.
+
+\subsection*{What was known}
+\emph{Learning.} Kalai and Lehrer~\cite{KL93} show that the play of Bayesian players whose priors contain a grain of truth comes close to that of a Nash equilibrium. Nachbar~\cite{Nac97,Nac05} shows that such priors are hard to come by. For a large class of repeated games, beliefs cannot at the same time be learnable, allow enough different strategies, and be consistent with optimal play. Foster and Young~\cite{FY01} describe games in which rational players who do not know each other's rewards cannot learn to predict each other. There are positive results too. Noguchi~\cite{Nog15} constructs priors under which play converges to an approximate Nash equilibrium for slightly perturbed rewards. Norman~\cite{Nor22} asks only that optimal play can be learned, and finds that equilibrium can then be learned in some of the games to which Nachbar's result applies. These papers ask which priors there are and where learning leads. Here the prior is given, and a profile that is optimal for it at all histories has to be computed.
+
+\emph{Grains of truth from oracles.} Reflective oracles~\cite{FTC15} were proposed as a foundation for classical game theory. With such an oracle, \cite{LTF16} finds a class of strategies that contains the Bayesian players whose priors give positive weight to all of the class. For computable extensive-form games, \cite{WHLT25} constructs a class of this kind that contains all computable strategies. Computable Bayesian play under a universal prior is treated in~\cite{Lee26a}, the need for oracles in~\cite{Lee26b}, and the consequences of reflective Bayesian play in~\cite{Lee26c}. In our setting the prior is part of the input, and one algorithm has to serve all inputs.
+
+\emph{Computable answers to a given strategy.} Nachbar and Zame~\cite{NZ96} show that in many discounted repeated games, the prisoner's dilemma among them, some computable strategy has no computable best response. For limit-of-means payoffs, \cite{arXiv:2005.13921} characterizes the games in which this happens. There the opponent's strategy is given. Here neither strategy is given, and each is part of the other player's belief. An algorithm that approximates the subgame-perfect equilibrium payoffs of a repeated game is described in~\cite{arXiv:1002.1718}.
+
+\emph{Weihrauch degrees.} Many tasks are known to be equivalent to $\WKL$, among them choosing a point from a compact set~\cite{arXiv:0905.4685} and finding a fixed point as in Brouwer's theorem, in every dimension from two on~\cite{arXiv:1206.4809}. The form of our upper bound is standard in this field: the solutions form a compact set whose complement can be enumerated, and finding a point of such a set reduces to $\WKL$. The last step in the proof of Theorem~\ref{thm:easy} follows a known principle too: a task that reduces to $\WKL$ and has exactly one solution for each input is computable~\cite{arXiv:0905.4679}. We prove both steps directly, in the form that we need. For finite games with real rewards, the task of finding a Nash equilibrium lies between two versions of all-or-unique choice on the unit interval~\cite{arXiv:2109.00972}. For infinite sequential games, the difficulty of finding winning strategies and equilibria grows with the complexity of the winning sets~\cite{arXiv:1407.5587}. In our hard instances the game is fixed, and only the belief programs vary.
+
+Every theorem, proposition, lemma and corollary below follows from theorems that have been checked with the proof assistant Lean~\cite{Lean4} and its library~\cite{Mathlib}. Appendix~\ref{app:lean} describes where a checked statement has another form than the printed one, and how the printed one follows.
+
+\subsection*{The idea of the proof}
+\emph{Computing without samples.} The tolerance leaves some freedom, and we use it to make the solution unique. Each player gets a small bonus for mixing, paid in proportion to the posterior weight of the noise type. The bonus is worth at most $\varepsilon$ in total. So a profile that is optimal for the changed rewards is $\varepsilon$-optimal for the true ones. For the changed rewards there is only one solution. To see this, take two solutions and a shortest history at which they differ. There they differ only through the truth types. Between the truth types the game is zero-sum: what one player gains from exchanging the two solutions, the other one loses. This is the step that needs a game with constant sum. The bonus is strictly concave and turns this balance into equality. A unique solution of a computable system of equations and inequalities in a compact space can be found by search: wait until everything that is far from some point has been refuted.
+
+\emph{Hardness with one sample.} To find a path through a tree $T$ it is enough to know, for each string $\sigma$, which of the two children $\sigma0$ and $\sigma1$ to avoid. A child has to be avoided only if it has finitely many extensions in $T$. Such a child \emph{dies} at some depth, but no bound on this depth is known in advance. The two programs simulate the search through the depths, one round of play per depth. If a child dies at depth $S$, the programs react to it about $S$ rounds after the simulation began. But the decoder can only read a probability at the beginning. So a signal has to travel back through $S$ rounds without fading.
+
+One link of this chain works as follows. At each round one player is the \emph{relayer} and the other one the \emph{waiter}. The waiter's program mostly predicts that the relayer plays one particular action, and otherwise it samples the relayer's strategy at this round. The waiter wins a round by guessing the relayer's action. The more probable the particular action is in the relayer's strategy, the more probable it is in the waiter's program, and the more the position is worth to the waiter. In the next round the roles are exchanged. So the relayer of round $u$ is the waiter of round $u+1$, and what this position is worth depends on how the next relayer leans. If it is worth much, the relayer of round $u$ leans towards the action that leads there. If the next relayer plays its particular action with probability at least $3/4$, so does the relayer of round $u$. If the next relayer plays it with probability at most $1/4$, so does the relayer of round $u$ (Figure~\ref{fig:relay}).
+
+The sample is what makes this link possible. Through it, the relayer's probability enters the waiter's prediction, and so the value of the position. If the programs do not sample, their predictions are fixed in advance. Then the position is worth the same to the waiter however the relayer leans, up to the small weight of the truth type, and the signal ends there.
+
+There is one danger. If the truth type explained the observed play better than the program, it would take over the posterior, and the programs would lose their influence. The waiter's program prevents this by naming the action that keeps the play inside the chain in most cases, before it samples at all. So it gives this action at least the probability that the truth type gives it, whatever the relayer's strategy is.
+
+\emph{The upper bound.} A profile that is not exactly optimal reveals this after finitely many digits: some player can gain something within a finite horizon, and this can be seen from finitely many approximate probabilities. Consider only names whose entries for precision $n$ are multiples of $2^{-n}$ in $[0,1]$. Every profile has such a name, and there are finitely many possible entries at each place. The names of this kind that belong to exactly optimal profiles are the infinite paths of a finitely branching tree, which can be computed from the instance. The tree is infinite because such a profile exists.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1.5cm,y=1.25cm,>=stealth,every node/.style={font=\small},
+ st/.style={draw,rounded corners=3pt,inner sep=3pt,minimum height=17pt,minimum width=22pt}]
+\node[st] (a0) at (0,0) {$\alpha_0$};
+\node[st] (b0) at (1.2,0) {$\beta_0$};
+\node[st] (a1) at (2.4,0) {$\alpha_1$};
+\node (d) at (3.4,0) {$\cdots$};
+\node[st] (ak) at (4.4,0) {$\alpha_k$};
+\node[st] (bk) at (5.6,0) {$\beta_k$};
+\node[st] (an) at (6.9,0) {$\alpha_{k+1}$};
+\node (dd) at (8.0,0) {$\cdots$};
+\draw[->] (a0)--node[above]{$00$}(b0);
+\draw[->] (b0)--node[above]{$10$}(a1);
+\draw[->] (a1)--(d);
+\draw[->] (d)--(ak);
+\draw[->] (ak)--node[above]{$00$}(bk);
+\draw[->] (bk)--node[above]{$10$}(an);
+\draw[->] (an)--(dd);
+\node[st] (g0) at (5.6,-1.4) {$\gamma_{k,0}$};
+\node[st] (g1) at (4.3,-1.4) {$\gamma_{k,1}$};
+\node[st] (g2) at (3.0,-1.4) {$\gamma_{k,2}$};
+\node (gd) at (1.9,-1.4) {$\cdots$};
+\node[st,double] (gs) at (0.6,-1.4) {$\gamma_{k,S+1}$};
+\draw[->] (bk)--node[right]{$11$}(g0);
+\draw[->] (g0)--node[above]{$00$}(g1);
+\draw[->] (g1)--node[above]{$01$}(g2);
+\draw[->] (g2)--(gd);
+\draw[->] (gd)--(gs);
+\draw[->,dashed] (0.6,-2.05)--node[below]{the signal travels back to $\gamma_{k,0}$, where the decoder reads it}(5.6,-2.05);
+\end{tikzpicture}
+\caption{The histories that matter in the hard instances. The label $10$ means that row plays $1$ and column plays $0$. The branch below $\beta_k$ belongs to one binary string $\sigma$. It ends at level $S+1$ if a child of $\sigma$ dies at depth $S$.}\label{fig:relay}
+\end{figure}
+
+\section{The setting}\label{sec:setting}
+
+\subsection*{Games, histories, strategies}
+A \emph{game} has finitely many players, at least two. Player $i$ has a finite set $A_i$ of at least two actions. A joint action consists of one action for each player. From the side of player $i$ we write it as $(a,b)$ with $a\in A_i$ and $b\in A_{-i}=\prod_{j\ne i}A_j$. The reward $u_i(a,b)$ is a rational number in $[0,1]$. The discount factor $\delta$ is rational with $0\le\delta<1$.
+
+A \emph{history} is a finite string of joint actions. All strings are allowed. The empty history is $\varnothing$, the length of $h$ is $|h|$, and $h\cdot(a,b)$ is $h$ followed by one more round. A history $g$ is a \emph{prefix} of $h$ if $h=g$ or $h$ extends $g$. In this case we also say that $h$ is an \emph{extension} of $g$. A \emph{proper prefix} is a prefix different from $h$.
+
+A \emph{strategy} $\rho$ of player $i$ gives for every history $h$ a probability distribution $\rho(\cdot\mid h)$ on $A_i$. The probabilities are real numbers and need not be computable. A \emph{profile} $x$ consists of one strategy $x_i$ for each player.
+
+\emph{Matching pennies} has two players, row and column, with actions $0$ and $1$. Row gets $1$ if the actions are equal and $0$ otherwise. Column gets $1$ if they differ and $0$ otherwise. For this game we write concrete joint actions in the order (row, column).
+
+\subsection*{Belief programs and instances}
+A \emph{decision tree} for player $i$ is a finite tree with three kinds of nodes. A leaf carries an element of $A_{-i}$, which is the output. A coin node has a rational bias $q\in[0,1]$ and two children; it goes to one of them with probability $q$ and to the other with probability $1-q$. A sample node carries a player $j$ and a history $g$, and has one child for each action in $A_j$; it draws a fresh sample from $x_j(\cdot\mid g)$ and goes to the child of the drawn action. So a decision tree together with a profile $x$ defines a probability distribution on $A_{-i}$. A \emph{belief program} for player $i$ assigns a decision tree for player $i$ to every history.
+
+\begin{definition}\label{def:instance}
+A \emph{valid instance} consists of a game and, for every player $i$,
+\begin{itemize}[nosep]
+\item rational weights $w_{i,0},w_{i,1},w_{i,2},\dots\ge0$ with sum $1$ and $w_{i,0}\ge\frac1{16}$, $w_{i,1}\ge\frac1{16}$, $\sum_{t\ge2}w_{i,t}\ge\frac1{16}$,
+\item a function $M_i\colon\mathbb N\to\mathbb N$ with $\sum_{t\ge M_i(n)}w_{i,t}\le2^{-n}$ for all $n$,
+\item a belief program for every $t\ge2$.
+\end{itemize}
+It is \emph{standard} if the game is matching pennies with $\delta=\frac12$ and the weights of both players are $w_{i,0}=w_{i,1}=\frac18$, $w_{i,2}=\frac34$ and $w_{i,t}=0$ for $t\ge3$.
+\end{definition}
+
+The bound on $w_{i,0}$ is the grain of truth. The bound on $w_{i,1}$ guarantees that Bayes' rule never divides by zero (Proposition~\ref{prop:evidence}). The function $M_i$ tells an algorithm how many types matter for a given precision.
+
+The number $t$ is the \emph{type} of the opponents in the eyes of player $i$. Type $0$ is the truth type, type $1$ is the noise type, and the types $t\ge2$ are program types. In a standard instance only the program of type $2$ has positive weight. We call it \emph{the} program of player $i$. The programs of types $t\ge3$ have no influence.
+
+\begin{definition}\label{def:classes}
+A standard instance is \emph{sample-free} if no tree of its belief programs, of any type, has a sample node. It is \emph{one-sample causal} if in the trees of the program of each player every branch has at most one sample node, and every sample node in the tree at a history $h$ carries a prefix of $h$, possibly $h$ itself.
+\end{definition}
+
+In the definition of $\BR_k$ in the introduction, the condition on the samples is meant in the same way, with $k$ in place of one, and for $k=0$ the instances are the sample-free ones.
+
+\subsection*{Beliefs}
+Fix a valid instance and a profile $x$. The probability with which type $t$ plays $b\in A_{-i}$ at history $h$ is
+\[
+P_{i,0}(b\mid h)=\prod_{j\ne i}x_j(b_j\mid h),\qquad P_{i,1}(b\mid h)=\frac1{|A_{-i}|},
+\]
+and for $t\ge2$ it is the probability $P_{i,t}(b\mid h)$ that the tree of type $t$ at $h$ outputs $b$. The \emph{likelihood} $\ell_{i,t}(h)$ of type $t$ at $h$ is the product, over the rounds of $h$, of the probabilities that type $t$ gives to the actions of the opponents in this round. The player's own actions do not count. The \emph{evidence}, the \emph{posterior} weights and the \emph{prediction} are
+\[
+Z_i(h)=\sum_tw_{i,t}\ell_{i,t}(h),\qquad
+\pi_{i,t}(h)=\frac{w_{i,t}\ell_{i,t}(h)}{Z_i(h)},\qquad
+\bP_i(b\mid h)=\sum_t\pi_{i,t}(h)P_{i,t}(b\mid h).
+\]
+All of them depend on $x$. We write $\pi^x_{i,t}$ and so on when this matters, and drop $i$ when the player is clear.
+
+\begin{proposition}\label{prop:evidence}
+For every valid instance, every profile, every player $i$ and every history $h$:
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item each $P_{i,t}(\cdot\mid h)$ is a probability distribution on $A_{-i}$;
+\item $Z_i(h)\ge\frac1{16}|A_{-i}|^{-|h|}$;
+\item the posterior weights are nonnegative and sum to $1$, and $\bP_i(\cdot\mid h)$ is a probability distribution;
+\item $Z_i(h\cdot(a,b))=Z_i(h)\,\bP_i(b\mid h)$ for all $a\in A_i$ and $b\in A_{-i}$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) For the truth type and the noise type this is clear. For a decision tree it follows by induction: a leaf gives a point mass, and coin and sample nodes average distributions. (b) All terms of $Z_i(h)$ are nonnegative. The term of the noise type is at least $\frac1{16}|A_{-i}|^{-|h|}$. (c) By (b) the denominator is positive. The rest follows from (a) and the definitions. (d) We have $\ell_{i,t}(h\cdot(a,b))=\ell_{i,t}(h)P_{i,t}(b\mid h)$. Multiply by $w_{i,t}$ and sum over $t$.
+\end{proof}
+
+By (b) and (d), $\bP_i(b\mid h)$ is positive. The definitions give Bayes' rule for one round:
+\begin{equation}\label{eq:bayes}
+\bP_i(b\mid h)\;\pi_{i,t}(h\cdot(a,b))=\pi_{i,t}(h)\,P_{i,t}(b\mid h).
+\end{equation}
+
+\subsection*{Values and optimality}
+Let player $i$ follow a strategy $\rho$ from history $h$ on, while the opponents move according to the prediction. The value of the first $N$ rounds is defined by $V_{i,0}(\rho,h)=0$ and
+\[
+V_{i,N+1}(\rho,h)=\sum_{a\in A_i}\rho(a\mid h)\sum_{b\in A_{-i}}\bP_i(b\mid h)\bigl[(1-\delta)u_i(a,b)+\delta V_{i,N}(\rho,h\cdot(a,b))\bigr].
+\]
+The profile $x$ inside the prior stays fixed when player $i$ considers another strategy $\rho$. Put
+\[
+V_i(\rho,h)=\sup_NV_{i,N}(\rho,h),\qquad V_i^*(h)=\sup_\rho V_i(\rho,h).
+\]
+
+\begin{definition}\label{def:opt}
+A profile $x$ is \emph{$\varepsilon$-optimal} if $V_i^*(h)-V_i(x_i,h)\le\varepsilon$ for every player $i$ and every history $h$. It is \emph{exactly optimal} if it is $0$-optimal.
+\end{definition}
+
+For $a\in A_i$ let
+\[
+Q_i^*(a,h)=\sum_b\bP_i(b\mid h)\bigl[(1-\delta)u_i(a,b)+\delta V_i^*(h\cdot(a,b))\bigr]
+\]
+be the best value after playing $a$ first. Let $O_{i,0}(h)=0$ and
+\[
+O_{i,N+1}(h)=\max_a\sum_b\bP_i(b\mid h)\bigl[(1-\delta)u_i(a,b)+\delta O_{i,N}(h\cdot(a,b))\bigr].
+\]
+
+\begin{lemma}\label{lem:values}
+For every valid instance, profile, player $i$, strategy $\rho$ of player $i$, history $h$ and $N\ge0$:
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item $V_{i,N}(\rho,h)\le V_{i,N+1}(\rho,h)$, $0\le V_i(\rho,h)\le1$, and $V_i(\rho,h)-V_{i,N}(\rho,h)\le\delta^N$;
+\item $O_{i,N}(h)$ is the maximum of $V_{i,N}(\rho',h)$ over all strategies $\rho'$ of player $i$, and $O_{i,N}(h)\le V_i^*(h)\le O_{i,N}(h)+\delta^N$;
+\item $V_i^*(h)=\max_aQ_i^*(a,h)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) By induction on $N$, $0\le V_{i,N+1}-V_{i,N}\le(1-\delta)\delta^N$ at every history, because rewards lie in $[0,1]$. Sum over $N$. (b) By induction no strategy exceeds $O_{i,N}$, and the strategy that plays a maximizing action for the number of remaining rounds attains it. The bounds follow from (a). (c) Let $N\to\infty$ in the definition of $O_{i,N+1}$.
+\end{proof}
+
+\subsection*{Names and tasks}
+We fix computable codings of histories, finite trees, rational numbers and other finite objects by natural numbers. Different objects have different codes. A number need not be the code of an object, but an algorithm can decide whether it is, and can then find the object. We write $\langle\sigma\rangle$ for the code of a finite binary string $\sigma$. An \emph{oracle algorithm} may ask for entries of a given sequence in $\mathbb N^{\mathbb N}$ and computes from it another sequence in $\mathbb N^{\mathbb N}$. For each entry of the output it reads only finitely many entries of the input. We also use oracle algorithms as tests. Such an algorithm has no output. On a given input it either \emph{stops} after finitely many steps or runs forever. One step is one elementary operation or one request for an entry of the input, so in $n$ steps at most $n$ entries are read. If an algorithm gets two sequences $p$ and $q$, such as a name of an instance and a name of a profile, its input is the single sequence $p_0,q_0,p_1,q_1,\dots$.
+
+A \emph{name} of an instance is a sequence that lists the number of players, the numbers of actions, the rewards, the discount factor, the weights $w_{i,t}$, the values $M_i(n)$, and the decision trees of all players, types $t\ge2$ and histories, each at a fixed computable place. A \emph{name} of a profile $x$ is a sequence that has at the place of $(i,h,a,n)$ a rational number $r$ with $|r-x_i(a\mid h)|\le2^{-n}$.
+
+A set $T$ of finite binary strings is an \emph{infinite binary tree} if it is infinite and contains every prefix of each of its elements. A name of $T$ is a sequence such that, for every finite binary string $\sigma$, the entry at the place $\langle\sigma\rangle$ is $1$ if and only if $\sigma\in T$. An \emph{infinite path} through $T$ is a sequence $f\in\{0,1\}^{\mathbb N}$ all of whose finite prefixes lie in $T$. It is its own name.
+
+A \emph{task} consists of a set of admissible inputs and, for each of them, a set of correct outputs, all of them sequences. The admissible inputs of the task $\WKL$ are the names of infinite binary trees, and the correct outputs are the infinite paths. For a class $\mathcal D$ of valid instances, the admissible inputs of the task $\Sel_\varepsilon(\mathcal D)$ are the names of instances in $\mathcal D$, and the correct outputs are all names of all $\varepsilon$-optimal profiles.
+
+\begin{definition}\label{def:reduction}
+A task $\mathsf P$ \emph{reduces} to a task $\mathsf Q$ if there are oracle algorithms $E$ and $D$ such that for every admissible input $p$ of $\mathsf P$ the sequence $E(p)$ is an admissible input of $\mathsf Q$ that has a correct output, and for every correct output $q$ of $\mathsf Q$ for $E(p)$ the sequence $D(p,q)$ is a correct output of $\mathsf P$ for $p$. The tasks are \emph{Weihrauch equivalent} if each reduces to the other.
+\end{definition}
+
+\section{A bonus for mixing}\label{sec:bonus}
+
+Fix a number $\lambda$ that is the reciprocal of a positive integer. So $0<\lambda\le1$. For a valid instance and a profile $x$ put
+\[
+\kappa_i^x(h)=\lambda(1-\delta)\,\pi_{i,1}^x(h).
+\]
+If $W$ assigns a real number $W_i(h)$ to every player and history, let
+\[
+Q_i^{x,W}(a,h)=\sum_b\bP^x_i(b\mid h)\bigl[(1-\delta)u_i(a,b)+\delta W_i(h\cdot(a,b))\bigr].
+\]
+
+\begin{definition}\label{def:reg}
+A pair $(x,W)$ is a \emph{$\lambda$-solution} if the following holds for every player $i$ and history $h$. With $Q(a)=Q_i^{x,W}(a,h)$, $\kappa=\kappa^x_i(h)$ and $p_a=x_i(a\mid h)$, we have $0\le W_i(h)\le2$ and
+\begin{align}
+W_i(h)&=\sum_ap_aQ(a)+\kappa\Bigl(1-\sum_ap_a^2\Bigr),\label{eq:R1}\\
+Q(a)-2\kappa p_a&\le\sum_{a'}p_{a'}\bigl(Q(a')-2\kappa p_{a'}\bigr)\qquad\text{for all }a\in A_i.\label{eq:R2}
+\end{align}
+\end{definition}
+
+So in every round player $i$ receives the extra reward $\lambda\,(1-\sum_ap_a^2)$, weighted with $1-\delta$ and with the current posterior weight of the noise type. It is $0$ for a pure action. The number $W_i(h)$ is the value with the extra rewards. Condition~\eqref{eq:R2} is the first-order condition for a maximum of the concave function $q\mapsto\sum_aq_aQ(a)+\kappa(1-\sum_aq_a^2)$ at $q=p$.
+
+\begin{lemma}\label{lem:quad}
+Let $(x,W)$ be a $\lambda$-solution. In the notation of Definition~\ref{def:reg}, every probability distribution $q$ on $A_i$ satisfies
+\[
+\sum_aq_aQ(a)+\kappa\Bigl(1-\sum_aq_a^2\Bigr)+\kappa\sum_a(p_a-q_a)^2\le W_i(h).
+\]
+\end{lemma}
+\begin{proof}
+Multiply \eqref{eq:R2} by $q_a$ and sum over $a$. With \eqref{eq:R1} this gives
+\[
+\sum_aq_aQ(a)-2\kappa\sum_aq_ap_a\le\sum_ap_aQ(a)-2\kappa\sum_ap_a^2=W_i(h)-\kappa-\kappa\sum_ap_a^2 .
+\]
+Add $\kappa+\kappa\sum_ap_a^2$ on both sides. Since $-\sum_aq_a^2+\sum_a(p_a-q_a)^2=\sum_ap_a^2-2\sum_ap_aq_a$, this is the claim.
+\end{proof}
+
+\begin{proposition}\label{prop:reg}
+Every valid instance has an exactly optimal profile. Every valid instance also has a $\lambda$-solution, and for every $\lambda$-solution $(x,W)$ the profile $x$ is $\lambda$-optimal.
+\end{proposition}
+
+\begin{proof}
+We show that a $\lambda$-solution exists and that its profile is $\lambda$-optimal. The proof uses only that $0\le\lambda\le1$. For the first claim, run it with $\lambda=0$, that is, without the extra reward. (Lemma~\ref{lem:quad} and its proof hold in this case too.)
+
+\emph{Existence.} The set of all profiles is a product of simplices, one for each pair $(i,h)$. It is compact in the product topology. The probabilities $P_{i,t}(b\mid h)$ and the likelihoods are polynomials in finitely many coordinates of $x$. The series for $Z_i(h)$ converges uniformly in $x$, since its terms are at most $w_{i,t}$. The same holds for the series $\sum_tw_{i,t}\ell_{i,t}(h)P_{i,t}(b\mid h)$. By Proposition~\ref{prop:evidence}(b), $Z_i(h)$ is bounded away from $0$. So $\pi_{i,t}(h)$, $\bP_i(b\mid h)$ and $\kappa_i(h)$ are continuous in $x$.
+
+For a profile $x$ let $R_{i,0}(h)=0$, and let $R_{i,n+1}(h)$ be the right side of \eqref{eq:R1} with $R_{i,n}$ in place of $W_i$. One round pays at least $0$ and at most $(1-\delta)(1+\lambda)$, including the extra reward. As in Lemma~\ref{lem:values}(a), $R_{i,n}(h)$ increases with $n$ to a limit $W_i(h)\le1+\lambda\le2$, and $W_i(h)-R_{i,n}(h)\le2\delta^n$. Each $R_{i,n}(h)$ is continuous in $x$ and the convergence is uniform. So $W_i(h)$ is continuous in $x$, and it satisfies \eqref{eq:R1}. It remains to find $x$ such that \eqref{eq:R2} holds with this $W$ at all pairs $(i,h)$.
+
+For one pair $(i,h)$ the profiles that satisfy \eqref{eq:R2} form a closed set. By compactness it is enough to satisfy \eqref{eq:R2} at any given finite set $F$ of pairs. Consider only profiles $x$ that are uniform at all pairs outside $F$. Such an $x$ is given by its distributions at the pairs in $F$, that is, by a point of a finite product of simplices. The numbers $W_i(h)$, $Q(a)$ and $\kappa$ are those of this profile $x$, and they depend continuously on the point. For $c=(i,h)\in F$ let $s_a=Q(a)-2\kappa p_a$ and $m=\sum_ap_as_a$, let $g_a=\max(s_a-m,0)$ and $G=\sum_ag_a$, and replace $p$ by the distribution with entries $(p_a+g_a)/(1+G)$. Doing this at all $c\in F$ at once, with all quantities taken from the same $x$, is a continuous map from the finite product of simplices to itself. By Brouwer's theorem it has a fixed point. There $g_a=p_aG$ for all $a$, so
+\[
+\sum_ag_a(s_a-m)=G\sum_ap_a(s_a-m)=0 .
+\]
+Each summand on the left is nonnegative, and it is positive if $s_a>m$. Hence $s_a\le m$ for all $a$, which is \eqref{eq:R2} at $c$.
+
+\emph{Optimality.} Let $(x,W)$ be a $\lambda$-solution and $\rho$ any strategy of player $i$. By Lemma~\ref{lem:quad}, $\sum_a\rho(a\mid h)\,Q_i^{x,W}(a,h)\le W_i(h)$ at every history. By induction on $N$ this gives $V_{i,N}(\rho,h)\le W_i(h)$ for all $N$ and $h$. Hence $V_i^*(h)\le W_i(h)$.
+
+Next, $W_i(h)=\lim_nR_{i,n}(h)$ for the functions $R_{i,n}$ of the profile $x$. Indeed, both $W$ and this limit satisfy \eqref{eq:R1}, and their difference is bounded by $2$. By \eqref{eq:R1} a bound $c$ on the difference at all histories improves to $\delta c$, so the difference is $0$. The extra reward of one round is at most $\lambda(1-\delta)$. So by induction $R_{i,n}(h)\le V_{i,n}(x_i,h)+\lambda$, and in the limit $W_i(h)\le V_i(x_i,h)+\lambda$. Together $V_i^*(h)-V_i(x_i,h)\le\lambda$.
+\end{proof}
+
+\section{Without samples: an algorithm}\label{sec:easy}
+
+In this section instances are standard and sample-free, and $\lambda$ is as in Section~\ref{sec:bonus}.
+
+\subsection*{Uniqueness}
+
+\begin{proposition}\label{prop:unique}
+A sample-free standard instance has at most one $\lambda$-solution: if $(x,W)$ and $(y,W')$ are $\lambda$-solutions of it, then $x=y$ and $W=W'$.
+\end{proposition}
+
+\begin{proof}
+\emph{Values type by type.} For a strategy $\rho$ of player $i$, a profile $x$ and $t\in\{0,1,2\}$, let $U^{x,t}_n(\rho,h)$ be the value of $n$ rounds from $h$ on when $\rho$ plays against type $t$ alone, with the extra reward paid only against the noise type. That is, $U_0^{x,t}=0$ and
+\[
+U^{x,t}_{n+1}(\rho,h)=\sum_a\rho(a\mid h)\sum_bP^x_{i,t}(b\mid h)\bigl[\tfrac12u_i(a,b)+\tfrac12U^{x,t}_n(\rho,h\cdot(a,b))\bigr]
++e_t\Bigl(1-\sum_a\rho(a\mid h)^2\Bigr),
+\]
+where $e_1=\frac\lambda2$ and $e_0=e_2=0$. Let $R^x_n(\rho,h)=\sum_{t\le2}\pi^x_{i,t}(h)\,U^{x,t}_n(\rho,h)$. By \eqref{eq:bayes},
+\begin{equation}\label{eq:Rrec}
+\begin{split}
+R^x_{n+1}(\rho,h)={}&\sum_a\rho(a\mid h)\sum_b\bP^x_i(b\mid h)\bigl[\tfrac12u_i(a,b)+\tfrac12R^x_n(\rho,h\cdot(a,b))\bigr]\\
+&+\kappa^x_i(h)\Bigl(1-\sum_a\rho(a\mid h)^2\Bigr).
+\end{split}
+\end{equation}
+
+\emph{Two bounds.} Let $(x,W)$ be a $\lambda$-solution and write $|p-q|^2=\sum_a(p_a-q_a)^2$. We claim that for all $\rho$, $h$ and $n\ge1$
+\begin{gather}
+R^x_n(\rho,h)+\kappa^x_i(h)\,|x_i(\cdot\mid h)-\rho(\cdot\mid h)|^2\le W_i(h),\label{eq:upper}\\
+W_i(h)\le R^x_n(x_i,h)+2\cdot2^{-n}.\label{eq:lower}
+\end{gather}
+First we show $R^x_n(\rho,\cdot)\le W_i$ for every $n$ by induction. This is clear for $n=0$. If it holds for $n$, then by \eqref{eq:Rrec}
+\[
+R^x_{n+1}(\rho,h)\le\sum_a\rho(a\mid h)\,Q_i^{x,W}(a,h)+\kappa^x_i(h)\Bigl(1-\sum_a\rho(a\mid h)^2\Bigr).
+\]
+By Lemma~\ref{lem:quad} the right side is at most $W_i(h)-\kappa_i^x(h)\,|x_i(\cdot\mid h)-\rho(\cdot\mid h)|^2$. This proves the induction step and also \eqref{eq:upper}. For $\rho=x_i$, \eqref{eq:Rrec} is the recursion of $R_{i,n}$ in the proof of Proposition~\ref{prop:reg}. There we saw \eqref{eq:lower}.
+
+\emph{Comparison.} Let $(x,W)$ and $(y,W')$ be $\lambda$-solutions. Put $g_i(h)=|x_i(\cdot\mid h)-y_i(\cdot\mid h)|^2$ and
+\[
+D_{i,n}(h)=R^x_n(x_i,h)-R^x_n(y_i,h)+R^y_n(y_i,h)-R^y_n(x_i,h).
+\]
+Use \eqref{eq:lower} for $x$, and \eqref{eq:upper} for $x$ with $\rho=y_i$. Then do the same with $x$ and $y$ exchanged, and add. The left side of the sum is $(\kappa^x_i(h)+\kappa^y_i(h))\,g_i(h)$. We drop the term $\kappa^y_i(h)\,g_i(h)\ge0$ and get
+\begin{equation}\label{eq:gap}
+\kappa^x_i(h)\,g_i(h)\le D_{i,n}(h)+2^{2-n}\qquad(n\ge1).
+\end{equation}
+The factor $\kappa_i^x(h)=\frac\lambda2\pi^x_{i,1}(h)$ is positive: the noise type has prior weight $\frac18$ and likelihood $2^{-|h|}$ at $h$, so its posterior weight is positive.
+
+We show $x(\cdot\mid h)=y(\cdot\mid h)$ by induction on the length of $h$. Assume that $x$ and $y$ agree at all proper prefixes of $h$. Then all likelihoods at $h$, and so all posterior weights at $h$, are the same for $x$ and $y$. The noise type does not depend on the profile. Neither does the program type, since the programs do not sample. So $U^{x,t}_n=U^{y,t}_n$ for $t=1,2$, and these types cancel in $D_{i,n}(h)$. For the truth type, let $U_i(\rho,\sigma)$ be the value of the first $n$ rounds from $h$ on when player $i$ plays $\rho$ and the other player $j$ plays $\sigma$. We get
+\[
+D_{i,n}(h)=\pi_{i,0}(h)\,c_i,\qquad c_i=U_i(x_i,x_j)-U_i(y_i,x_j)+U_i(y_i,y_j)-U_i(x_i,y_j).
+\]
+In each round the rewards of the two players sum to $1$. So $U_i(\rho,\sigma)+U_j(\sigma,\rho)=1-2^{-n}$. Insert this in $c_j$. The constants cancel, and $c_j=-c_i$. Therefore
+\[
+\pi_{j,0}(h)D_{i,n}(h)+\pi_{i,0}(h)D_{j,n}(h)=\pi_{i,0}(h)\,\pi_{j,0}(h)\,(c_i+c_j)=0 .
+\]
+Multiply \eqref{eq:gap} for $i$ by $\pi_{j,0}(h)$ and \eqref{eq:gap} for $j$ by $\pi_{i,0}(h)$, add, and let $n\to\infty$. The result is
+\[
+\pi_{j,0}(h)\,\kappa_i(h)\,g_i(h)+\pi_{i,0}(h)\,\kappa_j(h)\,g_j(h)\le0 .
+\]
+If both $\pi_{i,0}(h)$ and $\pi_{j,0}(h)$ are positive, then $g_i(h)=g_j(h)=0$ and we are done.
+
+Suppose $\pi_{j,0}(h)=0$. Then the truth type of player $j$ has likelihood $0$ at $h$, for $x$ and for $y$. It also has likelihood $0$ at every extension $g$ of $h$. The other two types of player $j$ do not depend on the profile. So $R^x_n(\rho,g)=R^y_n(\rho,g)$ for every strategy $\rho$ of player $j$. Hence $D_{j,n}(g)=0$, and \eqref{eq:gap} at $g$ gives $g_j(g)=0$ as $n\to\infty$. So $x_j$ and $y_j$ agree at $h$ and at all its extensions. Then $U_i(\rho,x_j)=U_i(\rho,y_j)$ for every $\rho$, so $c_i=0$ and $D_{i,n}(h)=0$, and $g_i(h)=0$ by \eqref{eq:gap}. The case $\pi_{i,0}(h)=0$ is symmetric.
+
+So $x=y$. By \eqref{eq:upper} and \eqref{eq:lower}, both $W_i(h)$ and $W'_i(h)$ are the limit of $R^x_n(x_i,h)$. So $W=W'$.
+\end{proof}
+
+\subsection*{Computing a unique solution}
+A name of a sequence $z$ of real numbers has at the place of $(m,s)$ a rational number within $2^{-s}$ of $z_m$. Matching pennies has countably many histories, and they are coded by numbers as in Section~\ref{sec:setting}. So there are a computable bijection $m\mapsto(i,h,a)$ from $\mathbb N$ to the triples of a player, a history and an action, and a computable bijection $m\mapsto(i,h)$ from $\mathbb N$ to the pairs of a player and a history. Fix one of each. A pair $(x,W)$ with $0\le W\le2$ becomes a point $z\in[0,1]^{\mathbb N}$: put $z_{2m}=x_i(a\mid h)$ for the $m$-th triple $(i,h,a)$ and $z_{2m+1}=\frac12W_i(h)$ for the $m$-th pair $(i,h)$.
+
+\begin{lemma}\label{lem:zero}
+There are an oracle algorithm and, for every name $p$ of a sample-free standard instance, functions $f_{p,k}\colon[0,1]^{\mathbb N}\to\mathbb R$ for $k\in\mathbb N$ with two properties. From $p$ and any name of any $z\in[0,1]^{\mathbb N}$ the algorithm computes a name of the sequence $(f_{p,k}(z))_{k}$. And $f_{p,k}(z)\le0$ holds for all $k$ if and only if $z$ is the point of a $\lambda$-solution of the instance.
+\end{lemma}
+\begin{proof}
+Let $z$ list numbers $x_i(a\mid h)$ and $\frac12W_i(h)$. For all $i$, $h$ and $a$ we take three quantities: $|\sum_{a'}x_i(a'\mid h)-1|$, the absolute difference of the two sides of \eqref{eq:R1}, and the left side of \eqref{eq:R2} minus the right side. The functions $f_{p,k}$ list all of them. If all are at most $0$, then $x$ is a profile, because its entries are nonnegative, and $(x,W)$ is a $\lambda$-solution, because $0\le W\le2$ holds by construction. The converse is clear.
+
+We have to compute these quantities, also for points $z$ at which $x$ is not a profile. The programs do not sample, so $P_{i,2}(b\mid h)$ is a rational number that can be computed from the tree at $h$. The likelihoods are finite products of such numbers and of entries of $z$. The evidence has only three terms of positive weight. All of them are nonnegative, and the term of the noise type is $\frac18 2^{-|h|}$. So we only divide by numbers that have a known positive lower bound. All quantities are thus obtained from finitely many entries of $z$ by additions, multiplications, absolute values and such divisions. They can be computed to any precision.
+\end{proof}
+
+\begin{proposition}\label{prop:search}
+Let $\mathcal P$ be a set of sequences in $\mathbb N^{\mathbb N}$. For $p\in\mathcal P$ and $k\in\mathbb N$ let $f_{p,k}\colon[0,1]^{\mathbb N}\to\mathbb R$ be functions such that one oracle algorithm computes, from $p\in\mathcal P$ and any name of any $z\in[0,1]^{\mathbb N}$, a name of $(f_{p,k}(z))_k$. Suppose that for every $p\in\mathcal P$ there is exactly one point $z=r(p)$ in $[0,1]^{\mathbb N}$ with $f_{p,k}(z)\le0$ for all $k$. Then one oracle algorithm computes a name of $r(p)$ from every $p\in\mathcal P$.
+\end{proposition}
+
+The proof is in Appendix~\ref{app:search}.
+
+\begin{proof}[Proof of Theorem~\ref{thm:easy}]
+Let $\varepsilon>0$ be rational, and choose $\lambda\le\varepsilon$. Let $\mathcal P$ be the set of names of sample-free standard instances, and take the functions of Lemma~\ref{lem:zero}. By Propositions~\ref{prop:reg} and~\ref{prop:unique}, each of these instances has exactly one $\lambda$-solution $(x,W)$. So the assumption of Proposition~\ref{prop:search} holds, and one oracle algorithm computes a name of the point of $(x,W)$. Its even places give a name of $x$. By Proposition~\ref{prop:reg}, $x$ is $\lambda$-optimal, so it is $\varepsilon$-optimal.
+\end{proof}
+
+\section{The upper bound}\label{sec:upper}
+
+Now all valid instances are allowed. We show that finding an $\varepsilon$-optimal profile reduces to $\WKL$. Since there may be infinitely many types, we have to cut off the tail of the prior.
+
+\begin{lemma}\label{lem:moduli}
+For every valid instance, every profile, every player $i$, every history $h$ and every $n$,
+\[
+0\le Z_i(h)-\sum_{t<M_i(n)}w_{i,t}\ell_{i,t}(h)\le2^{-n}.
+\]
+\end{lemma}
+\begin{proof}
+The difference is $\sum_{t\ge M_i(n)}w_{i,t}\ell_{i,t}(h)$. All likelihoods lie in $[0,1]$, so it lies between $0$ and $\sum_{t\ge M_i(n)}w_{i,t}\le2^{-n}$.
+\end{proof}
+
+\begin{lemma}\label{lem:violation}
+There is an oracle algorithm that, given a name of a valid instance and a name of a profile $x$, stops if and only if $x$ is not exactly optimal.
+\end{lemma}
+\begin{proof}
+We claim that $V_i^*(h)-V_i(x_i,h)>0$ holds if and only if for some $N$
+\begin{equation}\label{eq:violation}
+O_{i,N}(h)-V_{i,N}(x_i,h)-\delta^N>0 .
+\end{equation}
+By Lemma~\ref{lem:values}, $O_{i,N}(h)\le V^*_i(h)$ and $V_i(x_i,h)\le V_{i,N}(x_i,h)+\delta^N$. This gives one direction. For the other, note that the left side of \eqref{eq:violation} tends to $V_i^*(h)-V_i(x_i,h)$ as $N\to\infty$.
+
+The left side of \eqref{eq:violation} can be computed to any precision. By Lemma~\ref{lem:moduli}, $Z_i(h)$ is approximated up to $2^{-n}$ by a sum of finitely many terms, each of which is a polynomial with known rational coefficients in finitely many probabilities $x_j(a\mid g)$. By Proposition~\ref{prop:evidence}(d), $\bP_i(b\mid h)=Z_i(h\cdot(a,b))/Z_i(h)$ for any $a\in A_i$, and the denominator has the known positive lower bound of Proposition~\ref{prop:evidence}(b). So $\bP_i(b\mid h)$ can be computed. Finally $O_{i,N}(h)$ and $V_{i,N}(x_i,h)$ are obtained from finitely many such numbers and probabilities by additions, multiplications and maxima.
+
+The algorithm goes through all $i$, $h$, $N$ and all precisions, and stops when an approximation, with its known error, proves \eqref{eq:violation}. If \eqref{eq:violation} holds for some $i$, $h$ and $N$, a sufficiently precise approximation proves it. If it holds for none, the algorithm never stops.
+\end{proof}
+
+\begin{proposition}\label{prop:upper}
+Let $\varepsilon\ge0$ be rational and let $\mathcal D$ be a class of valid instances. Then $\Sel_\varepsilon(\mathcal D)$ reduces to $\WKL$. The two algorithms of the reduction depend neither on $\varepsilon$ nor on $\mathcal D$.
+\end{proposition}
+\begin{proof}
+An exactly optimal profile is $\varepsilon$-optimal for every $\varepsilon\ge0$. So it suffices to treat $\varepsilon=0$ and the class of all valid instances. Call a sequence $q$ \emph{dyadic} if its entry at the place of $(i,h,a,n)$ is one of the numbers $j2^{-n}$ with $0\le j\le2^n$, and its entry at every place that belongs to no such $(i,h,a,n)$ is $0$. So there are finitely many possible values at each place, and their list is computable from the place. Every profile has a dyadic name.
+
+There is an oracle algorithm $B$ that, given a name $p$ of a valid instance and a dyadic sequence $q$, stops if and only if $q$ is not a name of an exactly optimal profile. It runs two searches in parallel. The first one looks for a reason why $q$ is not a name of any profile. A reason is either a pair of entries $r,r'$ for the same $(i,h,a)$ and precisions $n,n'$ with $|r-r'|>2^{-n}+2^{-n'}$, or a triple $(i,h,n)$ whose entries $r_a$ for $a\in A_i$ satisfy $|\sum_ar_a-1|>|A_i|2^{-n}$. If there is no such reason, then for each $(i,h,a)$ the entries converge to a number $x_i(a\mid h)\ge0$ within the required errors, and these numbers sum to $1$ over $a$. So $q$ is a name of a profile. The second search is the algorithm of Lemma~\ref{lem:violation}, applied to $p$ and $q$. If $q$ is not a name of a profile, the second search may do anything, but then the first one stops.
+
+Fix $p$. Consider the finite words $w=(w_0,\dots,w_{n-1})$ of possible values such that $B$ does not stop within $n$ steps if it reads the entries of $q$ from $w$. A computation that asks for an entry beyond $w$ counts as not stopped. These words form a tree that is decidable from $p$. Its infinite paths are exactly the dyadic names of exactly optimal profiles. By Proposition~\ref{prop:reg} there is such a profile, so the tree is infinite.
+
+It remains to make the tree binary. Number the possible values at each place $0,1,2,\dots$, and write the value with number $j$ as the string $1^j0$. Let $T$ consist of all strings $1^{j_0}0\cdots1^{j_{n-1}}0\,1^r$ such that $(j_0,\dots,j_{n-1})$ stands for a word in the tree above and $r$ is at most the largest number of a possible value at place $n$. Then $T$ is an infinite binary tree with a name computable from $p$. The number of consecutive ones is bounded at each place. So every infinite path through $T$ contains infinitely many zeros and is the code of an infinite path of the first tree. From this path we read off a name of an exactly optimal profile.
+\end{proof}
+
+\section{One sample: hardness}\label{sec:hard}
+
+We prove Theorem~\ref{thm:hard} with $\varepsilon_0=\frac1{128}$. The calculations below are fitted to this number, and we did not try to make it large. We encode an infinite binary tree $T$ into a one-sample causal standard instance from whose $\varepsilon_0$-optimal profiles a path through $T$ can be read. The histories that matter are those of Figure~\ref{fig:relay}.
+
+\subsection*{The instance}
+Let $T$ be an infinite binary tree. A string $\tau$ is \emph{dead at depth} $d$ if no element of $T$ extends $\tau$ by exactly $d$ symbols. Since $T$ contains all prefixes of its elements, a string that is dead at depth $d$ is dead at every larger depth. Deadness at depth $d$ can be decided from $2^d$ entries of a name of $T$. We call $\tau$ \emph{extendible} if it is not dead at any depth.
+
+There is one \emph{branch} for every number $k\ge6$, and every branch \emph{belongs} to one binary string. If $k-6$ is the code $\langle\sigma\rangle$ of a string $\sigma$, then branch $k$ belongs to $\sigma$. If $k-6$ is not the code of any string, then branch $k$ belongs to the empty string. So every string $\sigma$ has its own branch $\langle\sigma\rangle+6$, and an algorithm can compute the string to which a given branch belongs. The empty string may have more than one branch. The decoder will look only at the branches $\langle\sigma\rangle+6$.
+
+\emph{Histories.} Let
+\begin{gather*}
+\alpha_0=\varnothing,\qquad\beta_k=\alpha_k\cdot(0,0),\qquad\alpha_{k+1}=\beta_k\cdot(1,0)\qquad(k\ge0),\\
+\gamma_{k,0}=\beta_k\cdot(1,1),\qquad\gamma_{k,u+1}=\gamma_{k,u}\cdot z_u\qquad(k\ge6,\ u\ge0),
+\end{gather*}
+where $z_u=(0,0)$ for even $u$ and $z_u=(0,1)$ for odd $u$. The histories $\alpha_k$ and $\beta_k$ form the \emph{spine}. The history $\gamma_{k,u}$ is \emph{level} $u$ of branch $k$.
+
+At level $u$ the \emph{relayer} is row if $u$ is even and column if $u$ is odd. The \emph{waiter} is the other player. So $z_u$ means that the relayer plays $u\bmod2$ and the waiter plays $0$. By the rules of matching pennies, the relayer wins with the action $u\bmod2$ exactly if the waiter plays $0$, and the waiter wins with the action $1$ exactly if the relayer plays $u\bmod2$. The relayer of level $u$ is the waiter of level $u+1$, and conversely.
+
+Let $h$ be a history that is not on the spine and not a level. Let $g$ be the longest prefix of $h$ that is on the spine or a level, and let $z$ be the joint action that follows $g$ in $h$.
+\begin{itemize}[nosep]
+\item If $g$ is on the spine, then $h$ is \emph{off the spine}. This is the case if $g=\alpha_k$ and $z\ne(0,0)$, if $g=\beta_k$ and $z\in\{(0,0),(0,1)\}$, and, since there is no branch for $k<6$, also if $g=\beta_k$ with $k<6$ and $z=(1,1)$.
+\item If $g=\gamma_{k,u}$, then $z\ne z_u$, and $h$ \emph{has left level $u$ of branch $k$} with the joint action $z$.
+\end{itemize}
+So every history is on the spine, off the spine, a level, or has left a level, and only one of the four holds. If $h$ is off the spine, so are all its extensions. If $h$ has left level $u$ of branch $k$ with $z$, so have all its extensions.
+
+\emph{Programs.} Let branch $k$ belong to $\sigma$. Level $u$ of this branch is \emph{terminal} if $u\ge1$ and $\sigma0$ or $\sigma1$ is dead at depth $u-1$. The programs of row and column are given in Table~\ref{tab:programs}.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.25\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Current history & Prediction of the program\\
+\midrule
+$\alpha_k$ & \emph{Row's program:} column plays $0$ with probability $\frac78$.\newline \emph{Column's program:} row plays $0$ surely.\\
+\midrule
+$\beta_k$ & \emph{Row's program:} column plays $0$ with probability $\frac78$.\newline \emph{Column's program:} row plays $1$ surely.\\
+\midrule
+off the spine & \emph{Both programs:} the opponent plays $0$ surely.\\
+\midrule
+level $u$ is terminal: at $\gamma_{k,u}$ or after leaving the level & \emph{Both programs:} if $\sigma0$ is dead at depth $u-1$, the opponent plays $0$ surely, whether $\sigma1$ is dead or not. If $\sigma0$ is not dead at depth $u-1$, the opponent plays $0$ with probability $\frac23$ and $1$ with probability $\frac13$.\\
+\midrule
+level $u$ is not terminal: at $\gamma_{k,u}$ & \emph{Waiter's program:} with probability $\frac{71}{100}$ predict that the relayer plays $u\bmod2$; with probability $\frac{29}{100}$ draw one sample of the relayer's strategy at $\gamma_{k,u}$ and predict the result.\newline \emph{Relayer's program:} the waiter plays $0$ with probability $\frac{200}{307}$.\\
+\midrule
+level $u$ is not terminal: after leaving the level & \emph{Waiter's program:} with probability $\frac12$ predict that the relayer plays $u\bmod2$; with probability $\frac12$ draw one sample of the relayer's strategy at $\gamma_{k,u}$ and predict the result.\newline \emph{Relayer's program:} a fair coin if the level was left with the relayer playing $u\bmod2$ and the waiter playing $1$; otherwise the waiter plays $0$ surely.\\
+\bottomrule
+\end{tabularx}
+\vspace{4pt}
+\caption{The belief programs of the hard instance. In the last two rows, relayer and waiter are those of level $u$.}\label{tab:programs}
+\end{table}
+
+\begin{lemma}\label{lem:encoder}
+For every infinite binary tree $T$, the programs of Table~\ref{tab:programs} define a one-sample causal standard instance. One oracle algorithm computes a name of it from every name of $T$.
+\end{lemma}
+\begin{proof}
+Each tree has at most one sample node on a branch. The node carries $\gamma_{k,u}$, which is a prefix of the current history. A name also lists a tree for every type $t\ge3$ and every history. These types have weight $0$, and we take the tree that consists of one leaf with output $0$. The function $M_i(n)=3$ is a correct bound for the tail, since $\sum_{t\ge3}w_{i,t}=0$. To find the tree of type $2$ at a history $h$, follow $h$ from the empty history on, determine its row in Table~\ref{tab:programs}, and, in a branch, compute the string $\sigma$ to which the branch belongs. The only information about $T$ that is needed is whether $\sigma0$ and $\sigma1$ are dead at depth $u-1$. This takes finitely many entries of the name of $T$.
+\end{proof}
+
+\subsection*{Two tools}
+Take any standard instance and any profile $x$. If the program type had all the weight, the optimal value of player $i$ would be the best value against the program. The noise type and the truth type disturb this. The noise type does so in a known way: in matching pennies every strategy has the value $\frac12$ against uniform play. The truth type can contribute anything between $0$ and its weight. This leads to the following notion.
+
+\begin{definition}\label{def:pv}
+A number $v\in[0,1]$ is a \emph{program value} of player $i$ at the history $h$ if
+\begin{equation}\label{eq:band}
+\tfrac12\pi_{i,1}(h)+\pi_{i,2}(h)\,v\;\le\;V_i^*(h)\;\le\;\pi_{i,0}(h)+\tfrac12\pi_{i,1}(h)+\pi_{i,2}(h)\,v .
+\end{equation}
+\end{definition}
+
+So a program value determines $V_i^*(h)$ up to the weight of the truth type. The first tool computes program values one round at a time.
+
+\begin{lemma}\label{lem:mix}
+Take a standard instance, a profile, a player $i$ and a history $h$.
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item Let there be an action $b$ of the opponent and a number $s\ge\frac12$ such that $P_{i,2}(b\mid g)=s$ for all extensions $g$ of $h$. Then $s$ is a program value of player $i$ at $h$.
+\item Let $a$ be an action of player $i$, let $v_b\in[0,1]$ for $b\in\{0,1\}$, and let
+\[
+q=\tfrac12\sum_bP_{i,2}(b\mid h)\bigl(u_i(a,b)+v_b\bigr).
+\]
+If the left inequality of \eqref{eq:band} holds at $h\cdot(a,b)$ with $v_b$ for both $b$, then $Q_i^*(a,h)\ge\frac12\pi_{i,1}(h)+\pi_{i,2}(h)\,q$. If the right inequality holds at $h\cdot(a,b)$ with $v_b$ for both $b$, then $Q_i^*(a,h)\le\pi_{i,0}(h)+\frac12\pi_{i,1}(h)+\pi_{i,2}(h)\,q$.
+\item The right inequality of \eqref{eq:band} always holds with $v=1$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Let $V^t(\rho,h)$ be the value of $\rho$ from $h$ on against type $t$ alone. By \eqref{eq:bayes} and induction on the number of rounds, $V_i(\rho,h)=\sum_{t\le2}\pi_{i,t}(h)V^t(\rho,h)$. Here $V^1(\rho,h)=\frac12$, because every action wins against uniform play with probability $\frac12$. All $V^t(\rho,h)$ lie in $[0,1]$.
+
+(a) The action that wins against $b$ wins with probability $s$ in every round against the program type, and no action wins with a larger probability. So the maximum of $V^2(\rho,h)$ over $\rho$ is $s$. Since $0\le V^0(\rho,h)\le1$, \eqref{eq:band} follows. (c) Use $V^0,V^2\le1$.
+
+(b) In $Q_i^*(a,h)=\frac12\sum_b\bP_i(b\mid h)\bigl(u_i(a,b)+V_i^*(h\cdot(a,b))\bigr)$ we split the prediction into the three types. The expected reward against the noise type is $\frac12$, and against the truth type it lies in $[0,1]$. For the second summand insert \eqref{eq:band} at $h\cdot(a,b)$ with $v_b$. By \eqref{eq:bayes}, $\bP_i(b\mid h)\,\pi_{i,t}(h\cdot(a,b))=\pi_{i,t}(h)P_{i,t}(b\mid h)$. So after summing over $b$, the noise type contributes $\frac12\pi_{i,1}(h)$, the program type $\pi_{i,2}(h)\sum_bP_{i,2}(b\mid h)v_b$, and the truth type at least $0$ and at most $\pi_{i,0}(h)$. Adding the two summands with the factor $\frac12$ gives the claim.
+\end{proof}
+
+We call $q$ in (b) \emph{the value of $a$ against the program}, computed with $v_0$ and $v_1$. By (b), if the action $a$ has the value $q$ and the action $a'$ has the value $q'$ against the program, then
+\begin{equation}\label{eq:diff}
+Q_i^*(a,h)-Q_i^*(a',h)\ge\pi_{i,2}(h)\,(q-q')-\pi_{i,0}(h).
+\end{equation}
+For this it is enough that $q$ is computed with numbers that satisfy the left inequality of \eqref{eq:band}, and $q'$ with numbers that satisfy the right one.
+
+There is also a program value at $h$ itself. Let $q\ge q'$, let $q$ be computed with two program values, and let $q'$ be computed with two numbers that satisfy the right inequality of \eqref{eq:band}. Then $q$ is a program value at $h$. Indeed, $V_i^*(h)$ is the larger one of $Q_i^*(a,h)$ and $Q_i^*(a',h)$ by Lemma~\ref{lem:values}(c). It is at least $Q_i^*(a,h)$, and (b) for the action $a$ gives the left inequality of \eqref{eq:band} with $v=q$. By (b) for both actions, both numbers are at most $\pi_{i,0}(h)+\frac12\pi_{i,1}(h)+\pi_{i,2}(h)\,q$, for $a'$ because $q'\le q$. This is the right inequality.
+
+The second tool says that an $\varepsilon_0$-optimal profile rarely plays an action that is clearly worse against the program, if the other two types have small weight.
+
+\begin{lemma}\label{lem:force}
+Let $x$ be an $\varepsilon_0$-optimal profile of a standard instance. Let $a\ne a'$ be the two actions of player $i$, and let $r,n\ge0$ and $m>r$ be numbers with
+\[
+\pi_{i,0}(h)\le r\,\pi_{i,2}(h),\qquad\pi_{i,1}(h)\le n\,\pi_{i,2}(h),\qquad Q_i^*(a,h)-Q_i^*(a',h)\ge\pi_{i,2}(h)\,m-\pi_{i,0}(h).
+\]
+Then
+\[
+x_i(a'\mid h)\le\varepsilon_0\,\frac{1+r+n}{m-r}.
+\]
+\end{lemma}
+\begin{proof}
+The assumptions give $Q_i^*(a,h)-Q_i^*(a',h)\ge\pi_{i,2}(h)(m-r)$. The three posterior weights sum to $1$, so $\pi_{i,2}(h)\ge\frac1{1+r+n}$. Thus the difference is at least $\Delta=\frac{m-r}{1+r+n}>0$. Playing $x_i$ gives
+\[
+V_i(x_i,h)\le x_i(a\mid h)\,Q_i^*(a,h)+x_i(a'\mid h)\,Q_i^*(a',h)\le V_i^*(h)-x_i(a'\mid h)\,\Delta .
+\]
+Since $x$ is $\varepsilon_0$-optimal, $x_i(a'\mid h)\,\Delta\le\varepsilon_0$.
+\end{proof}
+
+We call $\pi_{i,0}(h)/\pi_{i,2}(h)$ and $\pi_{i,1}(h)/\pi_{i,2}(h)$ the two \emph{ratios} of player $i$ at $h$, the first one for the truth type and the second one for the noise type. By \eqref{eq:bayes}, if the opponent plays $b$ at $h$ and $P_{i,2}(b\mid h)>0$, the ratio for type $t$ is multiplied by the factor $P_{i,t}(b\mid h)/P_{i,2}(b\mid h)$. On the spine and on the levels that we consider, the program always gives positive probability to the action that is played, so $\pi_{i,2}$ is positive there.
+
+\subsection*{Along the spine}
+On the spine the play follows actions that one player's program predicts, although the other player almost never chooses them. This speaks for the program type and against the truth type.
+
+\begin{lemma}\label{lem:spine}
+Let $x$ be an $\varepsilon_0$-optimal profile of the instance of Table~\ref{tab:programs}. For both players $i$ and all $k\ge0$,
+\[
+\pi_{i,0}(\alpha_k)\le\tfrac16\,4^{-k}\,\pi_{i,2}(\alpha_k),\qquad\pi_{i,1}(\alpha_k)\le\tfrac16\,2^{-k}\,\pi_{i,2}(\alpha_k).
+\]
+For both players and all $k\ge6$,
+\[
+\pi_{i,0}(\gamma_{k,0})\le\tfrac1{12500}\,\pi_{i,2}(\gamma_{k,0}),\qquad\pi_{i,1}(\gamma_{k,0})\le\tfrac1{40}\,\pi_{i,2}(\gamma_{k,0}).
+\]
+\end{lemma}
+\begin{proof}
+\emph{Rare actions.} We claim: if the two ratios of column at $\alpha_k$ are at most $\frac16$, then column plays $0$ at $\alpha_k$ with probability at most $\frac1{16}$. If the two ratios of row at $\beta_k$ are at most $\frac16$, then row plays $1$ at $\beta_k$ with probability at most $\frac1{16}$.
+
+Off the spine both programs predict $0$ surely, so $1$ is a program value there by Lemma~\ref{lem:mix}(a). For the worse actions we use the bound of Lemma~\ref{lem:mix}(c). If column plays $1$ at $\alpha_k$, the play is off the spine next, whatever row does. So for column the action $1$ has the value $\frac12(1+1)=1$ against the program, and the action $0$ has the value $\frac12(0+1)=\frac12$, computed with $v_0=v_1=1$. If row plays $0$ at $\beta_k$, the play is also off the spine next. So for row the action $0$ has the value $\frac12(\frac78+1)$ and the action $1$ the value $\frac12(\frac18+1)$, again computed with $v_0=v_1=1$. In both cases the difference is at least $\frac38$. By \eqref{eq:diff}, Lemma~\ref{lem:force} with $r,n\le\frac16$ and $m=\frac38$ bounds the probability of the worse action by $\frac1{128}\cdot\frac{4/3}{5/24}=\frac1{20}\le\frac1{16}$.
+
+\emph{Induction.} At $\alpha_0$ the weights are $\frac18,\frac18,\frac34$, so both ratios are $\frac16$. Suppose the bounds in the first display of the lemma hold at $\alpha_k$ for both players. Then all four ratios at $\alpha_k$ are at most $\frac16$. We go to $\beta_k$ with $(0,0)$ and then to $\alpha_{k+1}$ with $(1,0)$, and list the factors of the ratios.
+
+Row sees column play $0$ twice, and row's program gives this probability $\frac78$ both times. For the truth type the first factor is at most $\frac{1/16}{7/8}\le\frac18$, because column plays $0$ at $\alpha_k$ with probability at most $\frac1{16}$. The second factor is at most $\frac{1}{7/8}=\frac87$. The product is at most $\frac17\le\frac14$. For the noise type both factors are $\frac{1/2}{7/8}=\frac47$, and $(\frac47)^2\le\frac12$. The first factors alone are below $1$. So the ratios of row at $\beta_k$ are at most $\frac16$, and row plays $1$ at $\beta_k$ with probability at most $\frac1{16}$.
+
+Column sees row play $0$ and then $1$, and column's program predicts both surely. For the truth type the first factor is at most $1$, and the second is at most $\frac1{16}$. The product is at most $\frac1{16}\le\frac14$. For the noise type both factors are $\frac12$, and their product is $\frac14\le\frac12$. So the bounds in the first display hold at $\alpha_{k+1}$ for both players.
+
+\emph{The entrance.} From $\beta_k$ we go to $\gamma_{k,0}$ with $(1,1)$. Row sees column play $1$, to which row's program gives probability $\frac18$. The factors are at most $8$ for the truth type and equal to $4$ for the noise type. Together with the step from $\alpha_k$ to $\beta_k$ this gives $\frac18\cdot8=1$ and $\frac47\cdot4=\frac{16}7$. Column sees row play $1$, which is predicted surely. The factors for the two steps together are at most $\frac1{16}$ for the truth type and equal to $\frac14$ for the noise type, as in the induction. So for both players the ratios at $\gamma_{k,0}$ are at most $\frac16\,4^{-k}$ and $\frac{16}7\cdot\frac16\,2^{-k}$. For $k\ge6$ we have $\frac16\,4^{-k}\le\frac1{24576}<\frac1{12500}$ and $\frac{16}7\cdot\frac16\,2^{-k}\le\frac1{168}<\frac1{40}$.
+\end{proof}
+
+\subsection*{One link of the chain}
+Fix $k\ge6$ and let branch $k$ belong to $\sigma$. Let $y_u$ be the probability with which the relayer of level $u$ plays $u\bmod2$ at $\gamma_{k,u}$. Let
+\begin{equation}\label{eq:match}
+A(y)=\frac{121+79y}{200},\qquad\text{so that}\qquad A(\tfrac34)=\tfrac{721}{800}\quad\text{and}\quad A(\tfrac14)=\tfrac{563}{800}.
+\end{equation}
+
+The numbers in Table~\ref{tab:programs} are chosen for this function. Against its program, the relayer will be indifferent exactly if the program value of the next level is $\frac{321}{400}$, and $\frac{200}{307}$ is the number that puts this point halfway between $A(\frac14)$ and $A(\frac34)$. The number $\frac{71}{100}$ is a compromise. It has to be larger than $\frac23$, or the waiter's preference in the next proof is lost. But the larger it is, the less $A(y)$ depends on $y$, and it is $A$ that carries the probability $y$ to the level before.
+
+\begin{lemma}[The waiter]\label{lem:waiter}
+Let $x$ be an $\varepsilon_0$-optimal profile of the instance of Table~\ref{tab:programs}. Let level $u$ of branch $k$ be not terminal. Then $A(y_u)$ is a program value of the waiter at $\gamma_{k,u}$. If in addition the ratios of the waiter for the truth type and the noise type at $\gamma_{k,u}$ are at most $\frac1{12500}$ and $\frac1{40}$, then the waiter plays $0$ at $\gamma_{k,u}$ with probability at most $\frac14$.
+\end{lemma}
+\begin{proof}
+At $\gamma_{k,u}$ the waiter's program predicts $u\bmod2$ with probability $P=\frac{71}{100}+\frac{29}{100}y_u$. After level $u$ has been left, it predicts $u\bmod2$ with probability $s=\frac12(1+y_u)\ge\frac12$ at every history. So $s$ is then a program value of the waiter by Lemma~\ref{lem:mix}(a).
+
+With the action $1$ the waiter wins exactly if the relayer plays $u\bmod2$, and level $u$ is left in any case. So the value of $1$ against the program is $\frac12(P+s)=A(y_u)$. With the action $0$ the waiter wins if the relayer does not play $u\bmod2$, and then level $u$ is left. Otherwise the play goes on to level $u+1$. There we use the number $1$, which satisfies the right inequality of \eqref{eq:band} by Lemma~\ref{lem:mix}(c). So the value of $0$ against the program, computed with $s$ and $1$, is
+\[
+\tfrac12\bigl((1-P)+(1-P)s+P\bigr)=\tfrac12\bigl(1+(1-P)s\bigr).
+\]
+The difference of the two values is $\frac12(P+Ps-1)$. Since $P\ge\frac{71}{100}$ and $s\ge\frac12$, it is at least $\frac12(\frac{71}{100}\cdot\frac32-1)=\frac{13}{400}$. The value of $1$ was computed with program values, and the value of $0$ with numbers that satisfy the right inequality of \eqref{eq:band}. So the paragraph after \eqref{eq:diff} shows that $A(y_u)$ is a program value of the waiter at $\gamma_{k,u}$. For the second claim use \eqref{eq:diff} and Lemma~\ref{lem:force} with $r=\frac1{12500}$, $n=\frac1{40}$ and $m=\frac{13}{400}$. The bound is smaller than $0.2471<\frac14$.
+\end{proof}
+
+\begin{lemma}[The relayer]\label{lem:relayer}
+Let $x$ be an $\varepsilon_0$-optimal profile of the instance of Table~\ref{tab:programs}. Let level $u$ of branch $k$ be not terminal, and let $v$ be a program value at $\gamma_{k,u+1}$ of the player who is the relayer of level $u$. Suppose that the ratios of the relayer for the truth type and the noise type at $\gamma_{k,u}$ are at most $\frac1{12500}$ and $\frac1{40}$. If $v\ge\frac{721}{800}$, then $y_u\ge\frac34$. If $v\le\frac{563}{800}$, then $y_u\le\frac14$.
+\end{lemma}
+\begin{proof}
+The relayer's program predicts that the waiter plays $0$ with probability $\frac{200}{307}$. Suppose the relayer plays $u\bmod2$. If the waiter plays $0$, the relayer wins and the play goes to level $u+1$ with program value $v$. If the waiter plays $1$, the relayer loses, and from then on the program is a fair coin with program value $\frac12$. Suppose the relayer plays the other action. Then the relayer wins if the waiter plays $1$. In any case the level is left, the program predicts $0$ surely from then on, and $1$ is a program value. So the values of the two actions against the program are
+\[
+\tfrac12\Bigl(\tfrac{200}{307}+\tfrac{200}{307}v+\tfrac{107}{307}\cdot\tfrac12\Bigr)\qquad\text{and}\qquad\tfrac12\Bigl(\tfrac{107}{307}+1\Bigr).
+\]
+The first minus the second is $\frac{100}{307}\bigl(v-\frac{321}{400}\bigr)$. If $v\ge\frac{721}{800}$, this is at least $\frac{100}{307}\cdot\frac{79}{800}>0.03215$. If $v\le\frac{563}{800}$, it is less than $-0.03215$. In both cases \eqref{eq:diff} and Lemma~\ref{lem:force} with $r=\frac1{12500}$, $n=\frac1{40}$ and $m=0.03215$ show that the worse action has probability less than $0.2498<\frac14$.
+\end{proof}
+
+\begin{lemma}\label{lem:step}
+Let $x$ be an $\varepsilon_0$-optimal profile of the instance of Table~\ref{tab:programs}. Let level $u$ of branch $k$ be not terminal. If for both players the ratios for the truth type and the noise type are at most $\frac1{12500}$ and $\frac1{40}$ at $\gamma_{k,u}$, then the same holds at $\gamma_{k,u+1}$.
+\end{lemma}
+\begin{proof}
+The play goes on with the relayer playing $u\bmod2$ and the waiter playing $0$. We show that no ratio is multiplied by a factor larger than $1$.
+
+The relayer sees the waiter play $0$. The program gives this probability $\frac{200}{307}>\frac12$. The noise type gives it $\frac12$. The truth type gives it at most $\frac14$ by Lemma~\ref{lem:waiter}.
+
+The waiter sees the relayer play $u\bmod2$. The program gives this probability $\frac{71}{100}+\frac{29}{100}y_u$. The noise type gives it $\frac12$. The truth type gives it $y_u\le\frac{71}{100}+\frac{29}{100}y_u$. This holds although nothing is known about $y_u$, because the program predicts $u\bmod2$ with probability $\frac{71}{100}$ before it samples.
+\end{proof}
+
+\subsection*{The chain}
+
+\begin{proposition}\label{prop:chain}
+Let $T$ be an infinite binary tree, and let $x$ be an $\varepsilon_0$-optimal profile of the instance of Table~\ref{tab:programs}. Let $\sigma$ be a binary string and $k=\langle\sigma\rangle+6$, so that branch $k$ belongs to $\sigma$.
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item If $\sigma0$ is dead at some depth and $\sigma1$ is extendible, then row plays $0$ at $\gamma_{k,0}$ with probability at least $\frac34$.
+\item If $\sigma1$ is dead at some depth and $\sigma0$ is extendible, then row plays $0$ at $\gamma_{k,0}$ with probability at most $\frac14$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Row is the relayer of level $0$, so the probability in question is $y_0$. Let $S$ be the least depth at which the dying child is dead. Then the levels $0,\dots,S$ are not terminal, and all levels $u\ge S+1$ are terminal. By Lemma~\ref{lem:spine} and Lemma~\ref{lem:step}, the ratios for the truth type and the noise type are at most $\frac1{12500}$ and $\frac1{40}$ for both players at all levels $0,\dots,S$. So Lemma~\ref{lem:relayer} applies at these levels. We show in case (a) that $y_u\ge\frac34$, and in case (b) that $y_u\le\frac14$, for $u=S,S-1,\dots,0$.
+
+\emph{Start.} At $\gamma_{k,S+1}$ and at every later history the play is at a terminal level or has left one. In case (a), $\sigma0$ is dead at all depths from $S$ on. So both programs predict $0$ surely at all these histories, and $1\ge\frac{721}{800}$ is a program value of both players at $\gamma_{k,S+1}$ by Lemma~\ref{lem:mix}(a). In case (b), $\sigma0$ is never dead. So both programs predict $0$ with probability $\frac23$, and $\frac23\le\frac{563}{800}$ is a program value. Lemma~\ref{lem:relayer} with $u=S$ gives the claim for $y_S$.
+
+\emph{Step from $u+1$ to $u$.} The relayer of level $u$ is the waiter of level $u+1$. By Lemma~\ref{lem:waiter}, $A(y_{u+1})$ is a program value of this player at $\gamma_{k,u+1}$. The function $A$ is increasing. In case (a), $y_{u+1}\ge\frac34$ and \eqref{eq:match} give $A(y_{u+1})\ge\frac{721}{800}$, so $y_u\ge\frac34$ by Lemma~\ref{lem:relayer}. In case (b), $y_{u+1}\le\frac14$ gives $A(y_{u+1})\le\frac{563}{800}$, so $y_u\le\frac14$.
+\end{proof}
+
+\subsection*{The decoder and the proofs of the main results}
+
+\begin{proof}[Proof of Theorem~\ref{thm:hard}]
+(a) The encoder is the algorithm of Lemma~\ref{lem:encoder}. The decoder gets a name of an $\varepsilon_0$-optimal profile $x$ and computes bits $f(0),f(1),\dots$ one after the other. Suppose $\sigma=f(0)\cdots f(m-1)$ is known, and let $k=\langle\sigma\rangle+6$. The decoder looks up the entry for the probability $x_{\mathrm{row}}(0\mid\gamma_{k,0})$ with precision $3$, which has an error of at most $\frac18$. It puts $f(m)=1$ if the entry is at least $\frac12$, and $f(m)=0$ otherwise.
+
+We show by induction that every $\sigma=f(0)\cdots f(m-1)$ is extendible. The empty string is extendible: $T$ is infinite, so it has arbitrarily long elements, and with them it contains strings of every length. Let $\sigma$ be extendible. Then at least one of its children is extendible, since otherwise both would be dead at some common depth $d$, and $\sigma$ would be dead at depth $d+1$. Let $c=f(m)$ and suppose that $\sigma c$ is not extendible. Then $\sigma c$ is dead at some depth and the other child is extendible. If $c=0$, Proposition~\ref{prop:chain}(a) gives a probability of at least $\frac34$. So the entry is at least $\frac58$ and $f(m)=1$, a contradiction. If $c=1$, Proposition~\ref{prop:chain}(b) gives a probability of at most $\frac14$. So the entry is at most $\frac38$ and $f(m)=0$, again a contradiction. Hence $\sigma c$ is extendible.
+
+An extendible string is a prefix of an element of $T$, so it lies in $T$. Thus $f$ is an infinite path through $T$.
+
+(b) This is Proposition~\ref{prop:upper} with $\varepsilon=0$ for the class of all valid instances.
+
+Now let $0\le\varepsilon\le\varepsilon_0$, and let $\mathcal D$ be a class of valid instances that contains all one-sample causal standard instances. The instance made by the encoder lies in $\mathcal D$. It has an $\varepsilon$-optimal profile by Proposition~\ref{prop:reg}, and every $\varepsilon$-optimal profile is $\varepsilon_0$-optimal. So the encoder and the decoder of (a) also reduce $\WKL$ to $\Sel_\varepsilon(\mathcal D)$. By Proposition~\ref{prop:upper}, $\Sel_\varepsilon(\mathcal D)$ reduces to $\WKL$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:single}]
+We first recall an infinite binary tree with a computable name and without computable infinite path. Let $\varphi_0,\varphi_1,\dots$ be a standard list of the partial computable functions. Let $T$ be the set of all strings $\sigma$ such that for every $e<|\sigma|$ the following holds: if the computation of $\varphi_e(e)$ stops within $|\sigma|$ steps with a value $c\in\{0,1\}$, then the bit of $\sigma$ at place $e$ is $1-c$. It can be decided whether a string is in $T$. A prefix of an element of $T$ is in $T$, because it has fewer conditions to satisfy. For every length there is a string in $T$, so $T$ is infinite. If $f$ were a computable infinite path, then $f=\varphi_e$ for some $e$. The computation of $\varphi_e(e)$ stops with the value $f(e)\in\{0,1\}$. So long prefixes of $f$ have the bit $1-f(e)$ at place $e$, which is absurd.
+
+Take the instance that the encoder makes from a computable name of $T$. Its name is computable. If one of its $\varepsilon_0$-optimal profiles had a computable name, the decoder would compute an infinite path through $T$ from computable data, which is impossible. An oracle algorithm as in the last claim would turn the computable name of this instance into a computable name of an $\varepsilon$-optimal profile, and this profile is $\varepsilon_0$-optimal.
+\end{proof}
+
+\section{Open questions}\label{sec:open}
+
+The uniqueness in Proposition~\ref{prop:unique} uses that the rewards of the two players have a constant sum. Is Theorem~\ref{thm:easy} still true, for a suitable positive tolerance, if matching pennies is replaced by other two-player games, or if there are three or more players?
+
+How large can $\varepsilon_0$ be in Theorem~\ref{thm:hard}? Our proof gives $\frac1{128}$. From $\frac12$ on the task is trivial: uniform play has the value $\frac12$ at every history, and no strategy has a value above $1$. We do not know what happens in between.
+
+\appendix
+
+\section{Proof of Proposition~\ref{prop:search}}\label{app:search}
+
+\begin{proof}[Proof of Proposition~\ref{prop:search}]
+\emph{A compact set of names.} Let $K$ be the set of all sequences $q$ whose entry at the place of $(m,s)$ is one of the numbers $j2^{-s-1}$ with $0\le j\le2^{s+1}$, and whose entry at every place that belongs to no such $(m,s)$ is $0$. There are finitely many possible values at each place, so $K$ is compact. Every $z\in[0,1]^{\mathbb N}$ has a name in $K$. A sequence $q\in K$ is a name of some $z\in[0,1]^{\mathbb N}$ if and only if any two entries $r,r'$ of $q$ for the same $m$ and precisions $s,s'$ satisfy $|r-r'|\le2^{-s}+2^{-s'}$.
+
+\emph{The tests.} Fix $p\in\mathcal P$, and let $m$ and $s$ be given. We want a rational number within $2^{-s}$ of $r(p)_m$. A \emph{word} is a finite prefix of an element of $K$, and $|w|$ is the length of the word $w$. Let $a$ be a rational number. We say that $w$ is \emph{settled} for $a$ if it passes one of these tests:
+\begin{enumerate}[label=(\roman*),nosep]
+\item $w$ contains two entries $r,r'$ for the same coordinate and precisions $s_1,s_2$ with $|r-r'|>2^{-s_1}+2^{-s_2}$;
+\item $w$ contains the entry for $(m,s+2)$, and this entry is within $2^{-s-1}$ of $a$;
+\item for some $k,l<|w|$ the algorithm for the functions $f_{p,k}$, reading $p$ and $w$, gives within $|w|$ steps and without asking for an entry beyond $w$ an approximation of $f_{p,k}$ with error at most $2^{-l}$, and this approximation is larger than $2^{-l}$.
+\end{enumerate}
+An algorithm can decide whether $w$ is settled for $a$. If $w$ is settled for $a$, so is every longer word $w'$ that begins with $w$. This is clear for (i) and (ii). For (iii), the same $k$ and $l$ are smaller than $|w'|$, and the same computation ends within $|w'|$ steps and reads the same entries.
+
+\emph{The search.} We search for a rational number $a$ and a number $n$ such that all words of length $n$ are settled for $a$. For given $a$ and $n$ there are finitely many words of length $n$, so this can be checked. The output is $a$.
+
+\emph{The search ends.} Let $a$ be a rational number within $2^{-s-2}$ of $r(p)_m$. We first show that every $q\in K$ has a prefix that is settled for $a$. If $q$ is not a name, some prefix passes (i). If $q$ is a name of $r(p)$, its entry for $(m,s+2)$ is within $2^{-s-2}$ of $r(p)_m$, hence within $2^{-s-1}$ of $a$, and some prefix passes (ii). If $q$ is a name of another point $z$, then $f_{p,k}(z)>0$ for some $k$. Choose $l$ with $2\cdot2^{-l}<f_{p,k}(z)$. The approximation of $f_{p,k}(z)$ with error at most $2^{-l}$ is larger than $2^{-l}$. The algorithm finds it in finitely many steps and reads finitely many entries of $q$. So all sufficiently long prefixes of $q$ pass (iii).
+
+For every $q\in K$ choose a length $n_q$ such that the prefix of $q$ of length $n_q$ is settled for $a$. The elements of $K$ that begin with this prefix form an open subset of $K$. Since $K$ is compact, finitely many of these sets cover $K$. Let $n$ be the largest of the finitely many lengths $n_q$ that belong to them. Every word of length $n$ is a prefix of an element of $K$. So it begins with one of the finitely many settled prefixes, and it is settled for $a$ too. Thus the pair $(a,n)$ is one that the search looks for.
+
+\emph{The output is correct.} Suppose the search ends with $a$ and $n$. Let $q\in K$ be a name of $r(p)$. Its prefix of length $n$ is settled for $a$, so it passes one of the tests. It does not pass (i), because $q$ is a name. It does not pass (iii): since $f_{p,k}(r(p))\le0$, an approximation with error at most $2^{-l}$ is at most $2^{-l}$. So it passes (ii), and $|a-r(p)_m|\le2^{-s-1}+2^{-s-2}<2^{-s}$.
+\end{proof}
+
+\section{Exact optimality}\label{app:zero}
+
+\begin{proposition}\label{prop:zero}
+The task of finding an exactly optimal profile is Weihrauch equivalent to $\WKL$ on the class of sample-free standard instances.
+\end{proposition}
+
+For the lower bound, the first round makes column avoid the action $0$. This removes the truth type from row's belief. After that, row's best action at one history shows which child of a string dies.
+
+\begin{proof}
+The task reduces to $\WKL$ by Proposition~\ref{prop:upper} with $\varepsilon=0$. For the other direction we encode an infinite binary tree $T$ into a sample-free standard instance.
+
+\emph{The instance.} For every binary string $\sigma$ let
+\[
+\eta_\sigma=(0,0)\cdot(1,0)^{\langle\sigma\rangle}\cdot(0,0),
+\]
+where joint actions are written (row, column). Column's program predicts at $\varnothing$ that row plays $0$ surely, and at every other history it is a fair coin. Row's program looks only at row's own moves after the first round. Suppose these moves are $n$ times the action $1$, then $0$, then an action $a$, then $d$ more actions, with $n,d\ge0$. Let $\sigma$ be the string with code $n$, or the empty string if $n$ is not the code of a string. If $\sigma(1-a)$ is dead at depth $d$ and $\sigma a$ is not, then row's program predicts that column plays $0$ surely. In all other cases it is a fair coin.
+
+So row's program is a fair coin at every prefix of $\eta_\sigma$, and also at $\eta_\sigma$ itself. At a history $\eta_\sigma\cdot(a,b)\cdot g$ with $|g|=d$ it predicts $0$ surely if $\sigma(1-a)$ is dead at depth $d$ and $\sigma a$ is not, and it is a fair coin otherwise. These programs do not sample, and one oracle algorithm computes a name of the instance from every name of $T$.
+
+Let $x$ be exactly optimal. Since $V_i(x_i,h)\le\sum_ax_i(a\mid h)Q_i^*(a,h)$, only actions $a$ with $Q_i^*(a,h)=V_i^*(h)$ have positive probability at $h$. We also use that $V_i^*(h)\ge\frac12$ always, because uniform play wins with probability $\frac12$ in every round.
+
+\emph{The first round.} At $\varnothing$ column expects that row plays $0$ with probability at least $\frac34+\frac18\cdot\frac12=\frac{13}{16}$. So in the first round the action $1$ gives column at least $\frac12(\frac{13}{16}-\frac3{16})=\frac5{16}$ more than the action $0$. The values after the first round lie in $[\frac12,1]$ and count half, so they differ by at most $\frac14$. Hence column plays $0$ at $\varnothing$ with probability $0$. So for row the truth type has likelihood $0$ at every extension of $(0,0)$, and only the noise type and the program type remain.
+
+\emph{The race.} Let $\sigma$ be a string of which one child $\sigma c$ is dead at some depth and the other one is extendible. We show $x_{\mathrm{row}}(1-c\mid\eta_\sigma)=1$. Row's program is a fair coin at all prefixes of $\eta_\sigma$, so row's prediction at $\eta_\sigma$ is uniform and
+\[
+Q^*_{\mathrm{row}}(a,\eta_\sigma)=\tfrac14+\tfrac14\sum_bV^*_{\mathrm{row}}(\eta_\sigma\cdot(a,b)).
+\]
+Let $a=c$. The child $\sigma(1-a)=\sigma(1-c)$ is never dead. So the program is a fair coin at all extensions of $\eta_\sigma\cdot(a,b)$, all remaining types predict uniformly there, and $V^*_{\mathrm{row}}(\eta_\sigma\cdot(a,b))=\frac12$ for both $b$.
+
+Let $a=1-c$, and let $d$ be the least depth at which $\sigma(1-a)=\sigma c$ is dead. Up to this depth the program is a fair coin, so it still has positive posterior weight at every history $\eta_\sigma\cdot(a,b)\cdot g$ with $|g|=d$. At these histories it predicts $0$ surely, and the noise type predicts uniformly. So row expects $0$ with probability larger than $\frac12$. By playing $0$ once and then uniformly, row gets more than $\frac12$. At a history $\eta_\sigma\cdot(a,b)\cdot g$ with $|g|<d$ the prediction is uniform. If all next values are larger than $\frac12$, uniform play in this round shows that the value is larger than $\frac12$ too. So by induction $V^*_{\mathrm{row}}(\eta_\sigma\cdot(a,b))>\frac12$ for both $b$. Therefore $Q^*_{\mathrm{row}}(1-c,\eta_\sigma)>Q^*_{\mathrm{row}}(c,\eta_\sigma)$, and row plays $1-c$ with probability $1$.
+
+\emph{The decoder.} Given a name of an exactly optimal profile $x$ and the bits of $\sigma=f(0)\cdots f(m-1)$, the decoder looks up the entry for $x_{\mathrm{row}}(1\mid\eta_\sigma)$ with precision $2$, which has an error of at most $\frac14$. It puts $f(m)=1$ if the entry is at least $\frac12$, and $f(m)=0$ otherwise. As in the proof of Theorem~\ref{thm:hard}, every $\sigma$ of this form is extendible. Indeed, let $\sigma$ be extendible and $c=f(m)$, and suppose that $\sigma c$ is dead at some depth. Then the other child is extendible, and $x_{\mathrm{row}}(1-c\mid\eta_\sigma)=1$. So the decoder has chosen $f(m)=1-c$, a contradiction. Hence $f$ is an infinite path through $T$.
+\end{proof}
+
+\section{The checked statements}\label{app:lean}
+
+Some statements that were checked with Lean have another form than the printed ones. These are the differences beyond codings and notation, with the steps that lead to the printed form.
+
+\begin{itemize}
+\item \emph{Corollary~\ref{cor:single}.} The reduction and the existence of the tree without computable path were checked. The corollary combines them as in the printed proof. In the folder \lean{Paper} of the Lean code this step is done in Lean too.
+\item \emph{Lemma~\ref{lem:values}.} The number $O_{i,N}(h)$ appears in two forms: as the recursion, and as the value $V_{i,N}(\rho',h)$ of a strategy $\rho'$ without mixing that no strategy exceeds. By part~(b) of the lemma both are the same number.
+\item \emph{Lemma~\ref{lem:quad}.} The distribution $q$ is given as $\rho(\cdot\mid h)$ for a strategy $\rho$.
+\item \emph{Lemma~\ref{lem:zero}.} The printed point $z$ lists every number $x_i(a\mid h)$ and $\frac12W_i(h)$ once. The checked list $z'$ is indexed by all natural numbers, and an index that is not the code of a triple or a pair is replaced by a code in a fixed computable way. So the same number can stand at several places of $z'$. The checked functions $f'_{p,k}$ are the printed quantities together with distances $|z'_m-z'_{m'}|$ between places for the same number. Let $c(m)$ be the place in the printed list of the number that belongs to place $m$ of the checked list. For $z\in[0,1]^{\mathbb N}$ put $z'_m=z_{c(m)}$ and $f_{p,k}(z)=f'_{p,k}(z')$. A name of $z$ becomes a name of $z'$ by copying entries, and $z$ is the point of a $\lambda$-solution if and only if $z'$ is the checked list of this solution. So the lemma holds for the functions $f_{p,k}$.
+\item \emph{Lemma~\ref{lem:violation}.} The algorithm of the lemma is put together from two checked facts. First, one oracle algorithm lists, from a name of the instance and a tolerance, finite sets of conditions. Here the tolerance is $0$. Each condition says that a certain probability $x_i(a\mid h)$ lies strictly between two given rational numbers. Second, a profile is not exactly optimal if and only if it satisfies all conditions of at least one set in the list. The algorithm of the lemma goes through all sets and all precisions. It stops when the entries of the name of $x$, with their known errors, prove all conditions of one set. This happens if and only if $x$ is not exactly optimal.
+\item \emph{Proposition~\ref{prop:zero}.} The reduction to $\WKL$ was checked for every class of valid instances, as in Proposition~\ref{prop:upper}. The class of sample-free standard instances is one of them. The folder \lean{Paper} has the proposition as it is printed.
+\end{itemize}
+
+\section*{Use of AI and the author's role}
+The Lean proofs, the printed proofs and the text were produced by large language models in an agentic harness built by the author. The harness made over 3,000 model calls for this series, about 1,850 of them for this paper. The author has not checked every proof. The formal theorems are checked by Lean; the printed proofs are not.
+
+The author chose the question, as the one the earlier papers left to be settled, but did not foresee that the answer would be weak K\H{o}nig's lemma, or that the threshold would lie between zero samples and one. The author's mathematical contribution is limited to two proof ideas, both written together with a GPT model and supplied when the harness was stuck. One of them, the one-sample relay, is a starting point of the lower bound proved here.
+
+\section*{What was checked by machine}
+Each statement below was proved in Lean~4 with Mathlib. The proofs in the text explain these proofs; they are not themselves checked. The Lean code is at \url{https://github.com/jackylee0503/one-sample-makes-bayesian-play-as-hard-as-wkl}, tag \lean{paper4-v1}. Its folder \lean{Paper} has the statements in the order of this paper, with the numbers used here. The names below are those of the long proofs, in the folder \lean{Library}.
+\begin{longtable}{@{}l>{\raggedright\arraybackslash}p{.68\linewidth}@{}}
+\toprule Statement & Theorem in Lean\\\midrule\endhead
+Theorem~\ref{thm:easy} & \texttt{P4.\allowbreak Sample\allowbreak Free\allowbreak Selection\allowbreak Is\allowbreak Computable\allowbreak At\allowbreak Every\allowbreak Tolerance.\allowbreak target}, \texttt{P4.\allowbreak Robust\allowbreak Selection\allowbreak On\allowbreak Sample\allowbreak Free\allowbreak Slice\allowbreak Is\allowbreak Computable.\allowbreak target}\\
+Theorem~\ref{thm:hard} & \texttt{P4.\allowbreak One\allowbreak Sample\allowbreak Selection\allowbreak Is\allowbreak WKLAt\allowbreak Every\allowbreak Small\allowbreak Tolerance.\allowbreak target}, \texttt{P4.\allowbreak One\allowbreak Sample\allowbreak Selection\allowbreak Is\allowbreak WKLAt\allowbreak Every\allowbreak Small\allowbreak Tolerance.\allowbreak upper}, \texttt{P4.\allowbreak WKLReduces\allowbreak To\allowbreak Robust\allowbreak Selection\allowbreak On\allowbreak Causal\allowbreak One\allowbreak Sample\allowbreak Slice.\allowbreak target}, \texttt{P4.\allowbreak Existence.\allowbreak main\_\allowbreak result.\allowbreak 1}, \texttt{P4.\allowbreak Existence.\allowbreak main\_\allowbreak result.\allowbreak 2.\allowbreak 1}\\
+Corollary~\ref{cor:single} & \texttt{P4.\allowbreak WKLReduces\allowbreak To\allowbreak Robust\allowbreak Selection\allowbreak On\allowbreak Causal\allowbreak One\allowbreak Sample\allowbreak Slice.\allowbreak target}, \texttt{P4.\allowbreak WKLNot\allowbreak Computable.\allowbreak main\_\allowbreak result}\\
+Proposition~\ref{prop:evidence} & \texttt{P4.\allowbreak Bayes\allowbreak Spine.\allowbreak main\_\allowbreak result}\\
+Lemma~\ref{lem:values} & \texttt{P4.\allowbreak Value.\allowbreak main\_\allowbreak result}, \texttt{P4.\allowbreak Bellman.\allowbreak main\_\allowbreak result.\allowbreak 2.\allowbreak 1}, \texttt{P4.\allowbreak Existence.\allowbreak Proof.\allowbreak vn\_\allowbreak le\_\allowbreak optimal}, \texttt{P4.\allowbreak Existence.\allowbreak Proof.\allowbreak optimal\_\allowbreak attained}, \texttt{P4.\allowbreak Existence.\allowbreak Proof.\allowbreak optimal\_\allowbreak bounds}, \texttt{P4.\allowbreak Tree\allowbreak Reduction.\allowbreak main\_\allowbreak result.\allowbreak 2.\allowbreak 1}\\
+Lemma~\ref{lem:quad} & \texttt{P4.\allowbreak Sample\allowbreak Free\allowbreak Selection\allowbreak Is\allowbreak Computable\allowbreak At\allowbreak Every\allowbreak Tolerance.\allowbreak Unique.\allowbreak Aux\_\allowbreak target.\allowbreak local\_\allowbreak bound}\\
+Proposition~\ref{prop:reg} & \texttt{P4.\allowbreak Existence.\allowbreak main\_\allowbreak result.\allowbreak 1}, \texttt{P4.\allowbreak Existence.\allowbreak main\_\allowbreak result.\allowbreak 2.\allowbreak 1}, \texttt{P4.\allowbreak Sample\allowbreak Free\allowbreak Selection\allowbreak Is\allowbreak Computable\allowbreak At\allowbreak Every\allowbreak Tolerance.\allowbreak Exists.\allowbreak target}\\
+Proposition~\ref{prop:unique} & \texttt{P4.\allowbreak Sample\allowbreak Free\allowbreak Selection\allowbreak Is\allowbreak Computable\allowbreak At\allowbreak Every\allowbreak Tolerance.\allowbreak Unique.\allowbreak target}\\
+Lemma~\ref{lem:zero} & \texttt{P4.\allowbreak Sample\allowbreak Free\allowbreak Selection\allowbreak Is\allowbreak Computable\allowbreak At\allowbreak Every\allowbreak Tolerance.\allowbreak Zero\allowbreak Set.\allowbreak target}\\
+Proposition~\ref{prop:search} & \texttt{P4.\allowbreak Unique\allowbreak Zero\allowbreak In\allowbreak Hilbert\allowbreak Cube\allowbreak Is\allowbreak Computable.\allowbreak target}\\
+Lemma~\ref{lem:moduli} & \texttt{P4.\allowbreak Continuity.\allowbreak type\_\allowbreak truncation}\\
+Lemma~\ref{lem:violation} & \texttt{P4.\allowbreak Tree\allowbreak Reduction.\allowbreak main\_\allowbreak result.\allowbreak 1}, \texttt{P4.\allowbreak Tree\allowbreak Reduction.\allowbreak main\_\allowbreak result.\allowbreak 2.\allowbreak 1}, \texttt{P4.\allowbreak Continuity.\allowbreak posterior\_\allowbreak modulus}, \texttt{P4.\allowbreak Continuity.\allowbreak type\_\allowbreak truncation}, \texttt{P4.\allowbreak Value.\allowbreak main\_\allowbreak result}, \texttt{P4.\allowbreak Continuity.\allowbreak finite\_\allowbreak violation}\\
+Proposition~\ref{prop:upper} & \texttt{P4.\allowbreak One\allowbreak Sample\allowbreak Selection\allowbreak Is\allowbreak WKLAt\allowbreak Every\allowbreak Small\allowbreak Tolerance.\allowbreak upper}, \texttt{P4.\allowbreak Tree\allowbreak Reduction.\allowbreak main\_\allowbreak result.\allowbreak 1}, \texttt{P4.\allowbreak Tree\allowbreak Reduction.\allowbreak main\_\allowbreak result.\allowbreak 2.\allowbreak 2.\allowbreak 1}, \texttt{P4.\allowbreak Tree\allowbreak Reduction.\allowbreak main\_\allowbreak result.\allowbreak 2.\allowbreak 2.\allowbreak 2.\allowbreak 1}, \texttt{P4.\allowbreak Continuity.\allowbreak limit\_\allowbreak closed}, \texttt{P4.\allowbreak Continuity.\allowbreak finite\_\allowbreak violation}, \texttt{P4.\allowbreak Tree\allowbreak Reduction.\allowbreak main\_\allowbreak result.\allowbreak 2.\allowbreak 2.\allowbreak 2.\allowbreak 2.\allowbreak 1}\\
+Lemma~\ref{lem:encoder} & \texttt{P4.\allowbreak WKLReduces\allowbreak To\allowbreak Robust\allowbreak Selection\allowbreak On\allowbreak Causal\allowbreak One\allowbreak Sample\allowbreak Slice.\allowbreak Aux\_\allowbreak target.\allowbreak encoder\_\allowbreak dom}, \texttt{P4.\allowbreak WKLReduces\allowbreak To\allowbreak Robust\allowbreak Selection\allowbreak On\allowbreak Causal\allowbreak One\allowbreak Sample\allowbreak Slice.\allowbreak Aux\_\allowbreak target.\allowbreak realizes\_\allowbreak encoder}\\
+Lemma~\ref{lem:mix} & \texttt{P4.\allowbreak Robust\allowbreak D0\allowbreak Relay.\allowbreak Proof.\allowbreak q\_\allowbreak upper}, \texttt{P4.\allowbreak Robust\allowbreak D0\allowbreak Relay.\allowbreak Proof.\allowbreak q\_\allowbreak lower}, \texttt{P4.\allowbreak Robust\allowbreak D0\allowbreak Relay.\allowbreak Proof.\allowbreak constant\_\allowbreak band}, \texttt{P4.\allowbreak Relay\allowbreak Chain.\allowbreak Proof.\allowbreak optimal\_\allowbreak upper}\\
+Lemma~\ref{lem:force} & \texttt{P4.\allowbreak Robust\allowbreak D0\allowbreak Relay.\allowbreak Proof.\allowbreak force}\\
+Lemma~\ref{lem:spine} & \texttt{P4.\allowbreak WKLReduces\allowbreak To\allowbreak Robust\allowbreak Selection\allowbreak On\allowbreak Causal\allowbreak One\allowbreak Sample\allowbreak Slice.\allowbreak Aux\_\allowbreak target.\allowbreak spine\_\allowbreak ratios}, \texttt{P4.\allowbreak WKLReduces\allowbreak To\allowbreak Robust\allowbreak Selection\allowbreak On\allowbreak Causal\allowbreak One\allowbreak Sample\allowbreak Slice.\allowbreak Aux\_\allowbreak target.\allowbreak entrance\_\allowbreak ratios}\\
+Lemma~\ref{lem:waiter} & \texttt{P4.\allowbreak WKLReduces\allowbreak To\allowbreak Robust\allowbreak Selection\allowbreak On\allowbreak Causal\allowbreak One\allowbreak Sample\allowbreak Slice.\allowbreak Aux\_\allowbreak target.\allowbreak reader\_\allowbreak band\_\allowbreak gap}, \texttt{P4.\allowbreak WKLReduces\allowbreak To\allowbreak Robust\allowbreak Selection\allowbreak On\allowbreak Causal\allowbreak One\allowbreak Sample\allowbreak Slice.\allowbreak Aux\_\allowbreak target.\allowbreak reader\_\allowbreak force}\\
+Lemma~\ref{lem:relayer} & \texttt{P4.\allowbreak WKLReduces\allowbreak To\allowbreak Robust\allowbreak Selection\allowbreak On\allowbreak Causal\allowbreak One\allowbreak Sample\allowbreak Slice.\allowbreak Aux\_\allowbreak target.\allowbreak relay\_\allowbreak gaps}, \texttt{P4.\allowbreak WKLReduces\allowbreak To\allowbreak Robust\allowbreak Selection\allowbreak On\allowbreak Causal\allowbreak One\allowbreak Sample\allowbreak Slice.\allowbreak Aux\_\allowbreak target.\allowbreak relay\_\allowbreak force}\\
+Lemma~\ref{lem:step} & \texttt{P4.\allowbreak WKLReduces\allowbreak To\allowbreak Robust\allowbreak Selection\allowbreak On\allowbreak Causal\allowbreak One\allowbreak Sample\allowbreak Slice.\allowbreak Aux\_\allowbreak target.\allowbreak relay\_\allowbreak ratios\_\allowbreak step}\\
+Proposition~\ref{prop:chain} & \texttt{P4.\allowbreak WKLReduces\allowbreak To\allowbreak Robust\allowbreak Selection\allowbreak On\allowbreak Causal\allowbreak One\allowbreak Sample\allowbreak Slice.\allowbreak Aux\_\allowbreak target.\allowbreak relay\_\allowbreak chain}, \texttt{P4.\allowbreak WKLReduces\allowbreak To\allowbreak Robust\allowbreak Selection\allowbreak On\allowbreak Causal\allowbreak One\allowbreak Sample\allowbreak Slice.\allowbreak Aux\_\allowbreak target.\allowbreak force\_\allowbreak entrance}\\
+Proposition~\ref{prop:zero} & \texttt{P4.\allowbreak Exact\allowbreak Cells.\allowbreak main\_\allowbreak result.\allowbreak 1}, \texttt{P4.\allowbreak Tree\allowbreak Reduction.\allowbreak main\_\allowbreak result.\allowbreak 1}, \texttt{P4.\allowbreak Tree\allowbreak Reduction.\allowbreak main\_\allowbreak result.\allowbreak 2.\allowbreak 2.\allowbreak 1}, \texttt{P4.\allowbreak Tree\allowbreak Reduction.\allowbreak main\_\allowbreak result.\allowbreak 2.\allowbreak 2.\allowbreak 2.\allowbreak 1}, \texttt{P4.\allowbreak Continuity.\allowbreak limit\_\allowbreak closed}, \texttt{P4.\allowbreak Continuity.\allowbreak finite\_\allowbreak violation}, \texttt{P4.\allowbreak Tree\allowbreak Reduction.\allowbreak main\_\allowbreak result.\allowbreak 2.\allowbreak 2.\allowbreak 2.\allowbreak 2.\allowbreak 1}, \texttt{P4.\allowbreak Tree\allowbreak Reduction.\allowbreak main\_\allowbreak result.\allowbreak 2.\allowbreak 2.\allowbreak 2.\allowbreak 2.\allowbreak 2.\allowbreak 1}\\
+\bottomrule
+\end{longtable}
+\begin{thebibliography}{99}
+\bibitem{arXiv:0905.4685} V.~Brattka and G.~Gherardi, \emph{Effective choice and boundedness principles in computable analysis}, Bull.\ Symbolic Logic \textbf{17} (2011), no.~1, 73--117; arXiv:0905.4685.
+\bibitem{arXiv:0905.4679} V.~Brattka and G.~Gherardi, \emph{Weihrauch degrees, omniscience principles and weak computability}, J.\ Symbolic Logic \textbf{76} (2011), no.~1, 143--176; arXiv:0905.4679.
+\bibitem{arXiv:1206.4809} V.~Brattka, S.~Le~Roux, J.~S. Miller, and A.~Pauly, \emph{Connected choice and the Brouwer fixed point theorem}, J.\ Math.\ Log.\ \textbf{19} (2019), no.~1; arXiv:1206.4809.
+\bibitem{arXiv:1002.1718} A.~Burkov and B.~Chaib-draa, \emph{An approximate subgame-perfect equilibrium computation technique for repeated games}, arXiv:1002.1718, 2010.
+\bibitem{arXiv:2109.00972} T.~Crook and A.~Pauly, \emph{The Weihrauch degree of finding Nash equilibria in multiplayer games}, arXiv:2109.00972, 2021.
+\bibitem{arXiv:2005.13921} J.~Dargaj and J.~G. Simonsen, \emph{A complete characterization of infinitely repeated two-player games having computable strategies with no computable best response under limit-of-means payoff}, arXiv:2005.13921, 2020.
+\bibitem{Lean4} L.~de Moura and S.~Ullrich,
+  \emph{The Lean~4 theorem prover and programming language},
+  in Automated Deduction---CADE 28, LNCS 12699, Springer, 2021, pp.~625--635.
+\bibitem{FTC15} B.~Fallenstein, J.~Taylor, and P.~F. Christiano,
+  \emph{Reflective oracles: a foundation for classical game theory},
+  arXiv:1508.04145, 2015 (short version: \emph{Reflective oracles: a foundation for game
+  theory in artificial intelligence}, in Logic, Rationality, and Interaction---LORI 2015,
+  LNCS 9394, Springer, 2015, pp.~411--415).
+\bibitem{FY01} D.~P. Foster and H.~P. Young,
+  \emph{On the impossibility of predicting the behavior of rational agents},
+  Proc.\ Natl.\ Acad.\ Sci.\ USA \textbf{98} (2001), no.~22, 12848--12853.
+\bibitem{KL93} E.~Kalai and E.~Lehrer,
+  \emph{Rational learning leads to Nash equilibrium},
+  Econometrica \textbf{61} (1993), no.~5, 1019--1045.
+\bibitem{Lee26a} J.~Lee,
+  \emph{A uniform impossibility theorem for computable Bayesian play under a fixed
+  prefix-compiled universal prior},
+  preprint, 2026 (Lean~4 code:
+  \url{https://github.com/jackylee0503/computable-grain-of-truth}, tag \lean{paper1-v1},
+  commit \lean{f9723ba}).
+\bibitem{Lee26b} J.~Lee,
+  \emph{Where oracles are needed for a computable grain of truth: prior relaxations,
+  Turing relativization, and the deterministic-estimability boundary}, preprint, 2026
+  (Lean~4 code: \url{https://github.com/jackylee0503/computable-grain-of-truth}, tag
+  \lean{paper2-v1}).
+\bibitem{Lee26c} J.~Lee,
+  \emph{What does reflective Bayesian play force? Exact mixing, exact ties, and mutual
+  learning}, preprint, 2026 (Lean~4 code:
+  \url{https://github.com/jackylee0503/reflective-bayesian-play-lean}, tag
+  \lean{paper3-v0.2}).
+\bibitem{LTF16} J.~Leike, J.~Taylor, and B.~Fallenstein,
+  \emph{A formal solution to the grain of truth problem},
+  in Proceedings of the 32nd Conference on Uncertainty in Artificial Intelligence
+  (UAI 2016), arXiv:1609.05058, 2016.
+\bibitem{arXiv:1407.5587} S.~Le~Roux and A.~Pauly, \emph{Weihrauch degrees of finding equilibria in sequential games}, arXiv:1407.5587, 2014.
+\bibitem{Mathlib} The mathlib Community,
+  \emph{The Lean mathematical library},
+  in Proceedings of CPP 2020, ACM, 2020, pp.~367--381.
+\bibitem{Nac97} J.~H. Nachbar,
+  \emph{Prediction, optimization, and learning in repeated games},
+  Econometrica \textbf{65} (1997), no.~2, 275--309.
+\bibitem{Nac05} J.~H. Nachbar,
+  \emph{Beliefs in repeated games},
+  Econometrica \textbf{73} (2005), no.~2, 459--480.
+\bibitem{NZ96} J.~H. Nachbar and W.~R. Zame, \emph{Non-computable strategies and discounted repeated games}, Econom.\ Theory \textbf{8} (1996), no.~1, 103--122.
+\bibitem{Nog15} Y.~Noguchi,
+  \emph{Bayesian learning, smooth approximate optimal behavior, and convergence to
+  $\varepsilon$-Nash equilibrium},
+  Econometrica \textbf{83} (2015), no.~1, 353--373.
+\bibitem{Nor22} T.~W.~L. Norman,
+  \emph{The possibility of Bayesian learning in repeated games},
+  Games Econom.\ Behav.\ \textbf{136} (2022), 142--152.
+\bibitem{WHLT25} C.~Wyeth, M.~Hutter, J.~Leike, and J.~Taylor,
+  \emph{Limit-computable grains of truth for arbitrary computable extensive-form
+  (un)known games},
+  arXiv:2508.16245, 2025.
+\end{thebibliography}
+\end{document}
