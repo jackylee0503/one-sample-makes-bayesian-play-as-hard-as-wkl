@@ -786,7 +786,7 @@ The Lean proofs, the printed proofs and the text were produced by large language
 The author chose the question, as the one the earlier papers left to be settled, but did not foresee that the answer would be weak K\H{o}nig's lemma, or that the threshold would lie between zero samples and one. The author's mathematical contribution is limited to two proof ideas, both written together with a GPT model and supplied when the harness was stuck. One of them, the one-sample relay, is a starting point of the lower bound proved here.
 
 \section*{What was checked by machine}
-Each statement below was proved in Lean~4 with Mathlib. The proofs in the text explain these proofs; they are not themselves checked. The Lean code is at \url{https://github.com/jackylee0503/one-sample-makes-bayesian-play-as-hard-as-wkl}, tag \lean{paper4-v1}. Its folder \lean{Paper} has the statements in the order of this paper, with the numbers used here. The names below are those of the long proofs, in the folder \lean{Library}.
+Each statement below follows from the theorems that are named next to it, and these were proved in Lean~4 with Mathlib. Appendix~\ref{app:lean} says where they have another form than the printed statement. The proofs in the text explain these proofs; they are not themselves checked. The Lean code is at \url{https://github.com/jackylee0503/one-sample-makes-bayesian-play-as-hard-as-wkl}, tag \lean{paper4-v1}. Its folder \lean{Paper} has the statements in the order of this paper, with the numbers used here. The names below are those of the long proofs, in the folder \lean{Library}.
 \begin{longtable}{@{}l>{\raggedright\arraybackslash}p{.68\linewidth}@{}}
 \toprule Statement & Theorem in Lean\\\midrule\endhead
 Theorem~\ref{thm:easy} & \texttt{P4.\allowbreak Sample\allowbreak Free\allowbreak Selection\allowbreak Is\allowbreak Computable\allowbreak At\allowbreak Every\allowbreak Tolerance.\allowbreak target}, \texttt{P4.\allowbreak Robust\allowbreak Selection\allowbreak On\allowbreak Sample\allowbreak Free\allowbreak Slice\allowbreak Is\allowbreak Computable.\allowbreak target}\\
@@ -836,10 +836,8 @@ Proposition~\ref{prop:zero} & \texttt{P4.\allowbreak Exact\allowbreak Cells.\all
   \emph{Rational learning leads to Nash equilibrium},
   Econometrica \textbf{61} (1993), no.~5, 1019--1045.
 \bibitem{Lee26c} J.~Lee,
-  \emph{What does reflective Bayesian play force? Exact mixing, exact ties, and mutual
-  learning}, preprint, 2026 (Lean~4 code:
-  \url{https://github.com/jackylee0503/reflective-bayesian-play-lean}, tag
-  \lean{paper3-v0.2}).
+  \emph{An opponent who reads your probabilities forces exact mixing},
+  preprint, 2026.
 \bibitem{LTF16} J.~Leike, J.~Taylor, and B.~Fallenstein,
   \emph{A formal solution to the grain of truth problem},
   in Proceedings of the 32nd Conference on Uncertainty in Artificial Intelligence

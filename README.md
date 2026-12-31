@@ -73,7 +73,7 @@ in all. It stops with an error if one of them uses an axiom other than `propext`
 | # | Title | Lean code |
 |---|---|---|
 | 1, 2 | Two papers on a computable grain of truth | [computable-grain-of-truth](https://github.com/jackylee0503/computable-grain-of-truth) |
-| 3 | What does reflective Bayesian play force? | [reflective-bayesian-play-lean](https://github.com/jackylee0503/reflective-bayesian-play-lean) |
+| 3 | An opponent who reads your probabilities forces exact mixing | [an-opponent-who-reads-your-probabilities-forces-exact-mixing](https://github.com/jackylee0503/an-opponent-who-reads-your-probabilities-forces-exact-mixing) |
 | 4 | One sample makes Bayesian play as hard as weak Kőnig's lemma | this repository |
 | 5 | In preparation | not public yet |
 
